@@ -1,43 +1,99 @@
 {
-    "rooter": {
-        "components": {
-            "CTransform": {"pos": "Nan"},
-            "CPhysicsBody": {"mass": 1, "moveForce": 1200, "maxSpeed": 50, "linearDamping": 24},
-            "CAnimation": {
-                "animation": "rooter-sheet",
-                "layer": 9
+  "rooter": {
+    "components": {
+      "CTransform": {
+        "pos": "Nan"
+      },
+      "CAllegiance": {
+        "trueFaction": "Enemy"
+      },
+      "CPhysicsBody": {
+        "mass": 1,
+        "moveForce": 1200,
+        "maxSpeed": 50,
+        "linearDamping": 24
+      },
+      "CAnimation": {
+        "animation": "rooter-sheet",
+        "layer": "CHARACTER_RENDER_LAYER"
+      },
+      "CState": {
+        "state": "Nan"
+      },
+      "CInput": 0,
+      "CAIAgent": {
+        "sightRange": 64,
+        "patrolRadius": 32,
+        "memoryDuration": 360,
+        "patrolWaitDuration": 40
+      },
+      "CPossessable": {
+        "level": 10
+      },
+      "CHealth": {
+        "HP": 6,
+        "HP_max": 6,
+        "i_frames": 30,
+        "type": [
+          "Grass",
+          "Organic"
+        ]
+      },
+      "CInventory": {
+        "slots": 1,
+        "activeSlot": 0,
+        "items": [
+          "rooter_claws"
+        ]
+      },
+      "CCollider": {
+        "shapes": [
+          {
+            "offset": {
+              "x": 0,
+              "y": 0
             },
-            "CCollisionBox": {
-                "size": {"x": 8, "y":8}, 
-                "layer": "ENEMY_LAYER", 
-                "mask": ["FRIENDLY_LAYER", "OBSTACLE_LAYER", "ENEMY_LAYER"]
+            "size": {
+              "x": 8,
+              "y": 8
             },
-            "CState": {"state": "Nan"},
-            "CInput": 0,
-            "CAIAgent": {
-                "sightRange":        128,
-                "patrolRadius":      32,
-                "memoryDuration":    240,
-                "patrolWaitDuration": 90
+            "layer": "ENEMY_LAYER",
+            "targetMask": [
+              "FRIENDLY_LAYER",
+              "OBSTACLE_LAYER",
+              "ENEMY_LAYER"
+            ],
+            "debugColor": {
+              "r": 255,
+              "g": 255,
+              "b": 255,
+              "a": 255
             },
-            "CPossesLevel": {"level": 10},
-            "CHealth": {
-                "HP": 6,
-                "HP_max": 6,
-                "i_frames": 30,
-                "type": ["Grass", "Organic"]
+            "isTrigger": false
+          },
+          {
+            "offset": {
+              "x": 0,
+              "y": 0
             },
-            "CWeapon": {
-                "damage": 1,
-                "speed": 60,
-                "range": 48,
-                "attackAnimationRow": 5,
-                "attackHitFrame": 2,
-                "hitboxAnimation": "rooter-attack",
-                "hitboxActiveFrames": 15,
-                "type": "Melee",
-                "mask": ["PLAYER_LAYER"]
-            }
-        }
+            "size": {
+              "x": 16,
+              "y": 16
+            },
+            "layer": "ENEMY_LAYER",
+            "targetMask": [
+              "PLAYER_LAYER"
+            ],
+            "debugColor": {
+              "r": 0,
+              "g": 0,
+              "b": 255,
+              "a": 255
+            },
+            "isTrigger": true
+          }
+        ]
+      }
     }
+  }
 }

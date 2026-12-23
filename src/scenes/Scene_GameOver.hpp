@@ -8,12 +8,18 @@ class Scene_GameOver : public Scene
 {
     struct PlayerConfig
     {
-        float X, Y, CX, CY, SPEED, MAXSPEED, JUMP, GRAVITY;
-        std::string WEAPON; 
+        float X = 0.0f;
+        float Y = 0.0f;
+        float CX = 0.0f;
+        float CY = 0.0f;
+        float SPEED = 0.0f;
+        float MAXSPEED = 0.0f;
+        float JUMP = 0.0f;
+        float GRAVITY = 0.0f;
+        std::string WEAPON;
     };
 
-    protected:
-
+protected:
     EntityID m_player;
     std::string m_levelPath;
     PlayerConfig m_playerConfig;
@@ -25,12 +31,12 @@ class Scene_GameOver : public Scene
 
     void sAnimation();
     void sRender();
-    
-    void sDoAction(const Action&);
-    void onEnd();
+
+    void sDoAction(const Action&) override;
+    void onEnd() override;
     void setPaused(bool);
 
-    public:
-    Scene_GameOver(Game* game);
-    void update();
+public:
+    explicit Scene_GameOver(Game* game);
+    void update() override;
 };

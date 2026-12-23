@@ -1,0 +1,92 @@
+{
+  "chicken": {
+    "components": {
+      "CTransform": {
+        "pos": "Nan"
+      },
+      "CAllegiance": {
+        "trueFaction": "Neutral"
+      },
+      "CPhysicsBody": {
+        "mass": 1,
+        "moveForce": 900,
+        "maxSpeed": 40,
+        "linearDamping": 24
+      },
+      "CAnimation": {
+        "animation": "chicken-sheet",
+        "layer": "CHARACTER_RENDER_LAYER"
+      },
+      "CState": {
+        "state": "Nan"
+      },
+      "CPossessable": {
+        "level": 1
+      },
+      "CInput": 0,
+      "CAIAgent": {
+        "sightRange": 32,
+        "patrolRadius": 16,
+        "memoryDuration": 180,
+        "patrolWaitDuration": 60
+      },
+      "CHealth": {
+        "HP": 2,
+        "HP_max": 2,
+        "i_frames": 30,
+        "type": [
+          "Organic"
+        ]
+      },
+      "CCollider": {
+        "shapes": [
+          {
+            "offset": {
+              "x": 0,
+              "y": 0
+            },
+            "size": {
+              "x": 8,
+              "y": 8
+            },
+            "layer": "ENEMY_LAYER",
+            "targetMask": [
+              "FRIENDLY_LAYER",
+              "OBSTACLE_LAYER",
+              "ENEMY_LAYER"
+            ],
+            "debugColor": {
+              "r": 255,
+              "g": 255,
+              "b": 255,
+              "a": 255
+            },
+            "isTrigger": false
+          },
+          {
+            "offset": {
+              "x": 0,
+              "y": 0
+            },
+            "size": {
+              "x": 48,
+              "y": 32
+            },
+            "layer": "FRIENDLY_LAYER",
+            "targetMask": [
+              "PLAYER_LAYER",
+              "FRIENDLY_LAYER"
+            ],
+            "debugColor": {
+              "r": 0,
+              "g": 0,
+              "b": 255,
+              "a": 255
+            },
+            "isTrigger": true
+          }
+        ]
+      }
+    }
+  }
+}

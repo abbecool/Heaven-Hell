@@ -9,8 +9,7 @@
 class Scene_Pause : public Scene
 {
 
-    protected:
-
+protected:
     EntityID m_player;
     std::string m_levelPath;
     bool m_hold_CTRL = false;
@@ -24,11 +23,10 @@ class Scene_Pause : public Scene
     void loadLayout(const std::string& path);
     void setPaused(bool);
 
-    void onEnd(){};
-    
-    public:
+    void onEnd() override {};
 
-    Scene_Pause(Game* game);
-    void update();
-    void sDoAction(const Action&);
+public:
+    explicit Scene_Pause(Game* game);
+    void update() override;
+    void sDoAction(const Action&) override;
 };

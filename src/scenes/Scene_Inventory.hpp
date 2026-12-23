@@ -8,13 +8,11 @@
 
 class Scene_Inventory : public Scene
 {
-    protected:
+protected:
     EntityID m_item;
-    Vec2 m_mousePosition;
     Vec2 m_inventorySize = {4, 2};
-    Vec2 m_inventoryPos = Vec2{m_game->getWidth()-m_inventorySize.x*32, 64.0f};
-    bool m_drawTextures = false;
-    bool m_drawCollision = false;
+    Vec2 m_inventoryPos =
+        Vec2{m_game->getWidth() - m_inventorySize.x * 32, 64.0f};
     bool m_open = false;
 
     // void spawnBox(Vec2 pos, std::string sprite);
@@ -28,12 +26,12 @@ class Scene_Inventory : public Scene
     void sRender();
     void sAudio();
 
-    void sDoAction(const Action&);
-    void onEnd();
+    void sDoAction(const Action&) override;
+    void onEnd() override;
 
-    public:
-    Scene_Inventory(Game* play);
-    void update();
+public:
+    explicit Scene_Inventory(Game* play);
+    void update() override;
     void Scroll(int scroll);
     void toggleInventory();
 };

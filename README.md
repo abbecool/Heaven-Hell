@@ -5,6 +5,8 @@ platform layer. The renderer is abstracted behind `RenderBackend`; the project
 has both an SDL renderer and an OpenGL renderer, and the game currently defaults
 to OpenGL in `Game.hpp`.
 
+![Gameplay](docs/gameplay.png)
+
 ## Current Architecture
 
 - `src/core`: game loop, SDL platform wrapper, input translation, shared pixel
@@ -22,6 +24,8 @@ to OpenGL in `Game.hpp`.
 The SDL platform layer owns SDL initialization, the window, input polling,
 audio loading/playback, and CPU-side image pixel loading. Rendering resources
 belong to the active render backend.
+
+![Gameplay](docs/main_menu.png)
 
 ## Developer Setup
 
@@ -79,6 +83,52 @@ C:/msys64/ucrt64/bin/gdb.exe
 When MSYS2 is ready, open the repository in VS Code, select a launch
 configuration, and press F5. VS Code will configure CMake, build the project,
 and run the game.
+
+## Formatting and Static Analysis
+
+Use **Terminal > Run Task** in VS Code:
+
+| Task | Action |
+| --- | --- |
+| `clang-format: current file` | Format the saved, active C/C++ file in place. |
+| `clang-format: check project` | Report formatting differences without editing files. |
+| `clang-format: format project` | Format all first-party C/C++ sources and headers in place. |
+| `cppcheck: project` | Configure the debug preset, then analyze its compilation database. |
+
+Save files before running these tasks: the tools read the files on disk.
+Formatting uses `.clang-format`: four spaces, Allman braces, an 80-column
+limit, `Type*`/`Type&` alignment, and preserved include order. The check task
+reports the first formatting diagnostic per file in the Problems panel and
+exits with code 1 when changes are needed. The formatting tasks apply those
+changes; review the resulting diff before committing.
+
+The shared `scripts/format-code.ps1` runner limits all formatting tasks to
+`src/` and `tests/`, excludes `src/external/`, and skips symbolic links.
+The current-file task rejects excluded files as well. `.clang-format-ignore`
+also applies these directory exclusions to direct clang-format invocations
+(requires a modern clang-format with ignore-file support).
+The vendored C/C++ dependencies are nlohmann JSON and GLAD/Khronos, all under
+`src/external/`. Build outputs, packaged copies, and `.venv/` are outside the
+formatting allowlist.
+
+Cppcheck uses C++20 and the debug compilation database's include paths and
+defines. It checks compiled project sources and their included headers,
+including the test targets. External source files are excluded; diagnostics
+from vendored headers are suppressed, though those headers must still be
+read to understand project code. Warning, style, performance, and portability
+checks are enabled. Findings appear as warnings in Problems with Cppcheck's
+original severity and diagnostic ID in the message; findings cause exit code 1.
+Review findings before treating them as confirmed bugs.
+
+On Windows, install LLVM and Cppcheck at the paths used by `.vscode/tasks.json`:
+
+- `C:/Program Files/LLVM/bin/clang-format.exe`
+- `C:/Program Files/Cppcheck/cppcheck.exe`
+
+Adjust the task paths if installed elsewhere. Formatting uses built-in
+Windows PowerShell. On Linux, the formatting tasks require PowerShell 7
+(`pwsh`) and `clang-format` on `PATH`; analysis requires `cppcheck` on `PATH`.
+No VS Code extension is required for these tasks.
 
 ## Windows Manual Build
 
@@ -144,6 +194,16 @@ To package an existing build without rebuilding first:
 
 ## Tests
 
+The menu's **New Game** starts from the initial story and world state, even if
+a save exists. **Continue** loads the saved player and host, quest progress,
+and supported world changes. Saves are stored in the user data directory:
+`%LOCALAPPDATA%/HeavenHell/save.json` on Windows and
+`$XDG_DATA_HOME/heavenhell/save.json` (or
+`~/.local/share/heavenhell/save.json`) on Linux. The
+`config_files/game_save.json` file is a legacy sample, not the active save.
+The snapshot's scope and quest event rules are documented in
+[docs/QuestAndSaveState.md](docs/QuestAndSaveState.md).
+
 Configure and build the debug preset, then run CTest:
 
 ```powershell
@@ -151,6 +211,11 @@ C:/msys64/ucrt64/bin/cmake.exe --preset windows-ninja-debug
 C:/msys64/ucrt64/bin/cmake.exe --build --preset windows-ninja-debug
 C:/msys64/ucrt64/bin/ctest.exe --preset windows-ninja-debug --output-on-failure
 ```
+
+CTest registers one entry per test suite. Each suite runs all of its internal
+cases and reports the failing case by name. The eight suites cover `Vec2`,
+`RandomArray`, `SpriteDefinition`, ECS/component pools, `RenderView`,
+`StoryManager`, world layouts, and the entity catalog.
 
 ## Linux Setup
 
@@ -190,6 +255,60 @@ run/Debug/heavenhell
 run/Release/heavenhell
 ```
 
+### Linux Release Package
+
+With Python 3.10+, CMake 3.25+, a C++ compiler, and the SDL3 development
+libraries installed, run from the repository root:
+
+```sh
+python3 scripts/package-release.py
+```
+
+The script builds `linux-release` and creates
+`dist/HeavenHell-<version>-linux-<architecture>.tar.gz`. It bundles the
+executable, configured runtime assets, config files, and shared-library
+dependencies reported by `ldd`. Extract the archive and run `./play.sh`
+inside the extracted directory; the launcher sets the asset working directory
+and bundled library search path.
+
+To package an existing trusted Release build without rebuilding:
+
+```sh
+python3 scripts/package-release.py --skip-build
+```
+
+Use `--output-dir PATH` to change the archive destination. An existing archive
+with the same name is replaced only after packaging succeeds.
+
+This is a native Linux package, not a cross-platform or universal AppImage.
+Players need the same CPU architecture and a compatible Linux system (ideally
+the same distribution/version or newer). glibc and graphics-stack libraries
+are deliberately not bundled; the host needs a graphical session and OpenGL
+drivers. Libraries/plugins loaded dynamically rather than linked may require
+additional host packages. Build on the oldest distribution you intend to support.
+
+### Core-only build
+
+The platform-independent core and all tests can be built on a Linux machine
+without SDL installed:
+
+```sh
+cmake --preset linux-core-debug
+cmake --build --preset linux-core-debug
+ctest --preset linux-core-debug
+```
+
+The equivalent sanitizer build is:
+
+```sh
+cmake --preset linux-core-sanitize
+cmake --build --preset linux-core-sanitize
+ctest --preset linux-core-sanitize
+```
+
+`HEAVENHELL_STRICT_CONVERSIONS=ON` enables the additional `-Wconversion` and
+`-Wsign-conversion` audit warnings for GCC and Clang.
+
 ## Current Backend Notes
 
 - SDL3 is still the platform API.
@@ -197,10 +316,11 @@ run/Release/heavenhell
 - The SDL backend is useful as a compatibility/reference renderer.
 - The OpenGL backend supports batched textured sprites, filled/drawn
   rectangles, and text through glyph atlases.
-- World-space camera projection has not moved into the renderer yet; scenes
-  still calculate camera-to-screen transforms on the CPU.
-- CTest is enabled with small `Vec2`, `RandomArray`, `SpriteDefinition`, and
-  ECS/component-pool test suites.
+- Scenes provide camera state through `RenderView` and submit world-space draw
+  commands. The SDL backend converts those commands on the CPU; the OpenGL
+  backend uses a world projection matrix. See
+  [docs/WorldSpaceRendering.md](docs/WorldSpaceRendering.md).
 
-See [doc/BackendSetupRoadmap.md](doc/BackendSetupRoadmap.md) for the recommended
-backend/setup work before shifting fully back to gameplay features.
+See [docs/BackendSetupRoadmap.md](docs/BackendSetupRoadmap.md) for background on
+the backend setup. Some of its status and priorities predate the current build
+and quest/save work; use the code and current documentation for present behavior.

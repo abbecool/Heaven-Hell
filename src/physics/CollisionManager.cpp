@@ -1,10 +1,15 @@
-#include <cmath>
-
 #include "physics/CollisionManager.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <string>
+
 #include "ecs/ScriptableEntity.hpp"
 #include "scenes/Scene_Play.hpp"
 
-namespace {
+namespace
+{
 
 float dot(const Vec2& a, const Vec2& b)
 {
@@ -13,7 +18,9 @@ float dot(const Vec2& a, const Vec2& b)
 
 float inverseMass(Entity& entity)
 {
-    if (!entity.hasComponent<CPhysicsBody>()) {
+    if (!entity.hasComponent<CPhysicsBody>() ||
+        entity.getComponent<CPhysicsBody>().mass <= 0.0f)
+    {
         return 0.0f;
     }
     return 1.0f / entity.getComponent<CPhysicsBody>().mass;
@@ -21,27 +28,31 @@ float inverseMass(Entity& entity)
 
 void removeInwardVelocity(Entity& entity, const Vec2& outwardNormal)
 {
-    if (outwardNormal.isNull() || !entity.hasComponent<CVelocity>()) {
+    if (outwardNormal.isNull() || !entity.hasComponent<CVelocity>())
+    {
         return;
     }
 
     CVelocity& velocity = entity.getComponent<CVelocity>();
     const float normalVelocity = dot(velocity.vel, outwardNormal);
-    if (normalVelocity < 0.0f) {
+    if (normalVelocity < 0.0f)
+    {
         velocity.vel -= outwardNormal * normalVelocity;
     }
 }
 
 void resolveBodyCollision(Entity entityA, Entity entityB, const Vec2& overlap)
 {
-    if (overlap.isNull()) {
+    if (overlap.isNull())
+    {
         return;
     }
 
     const float inverseMassA = inverseMass(entityA);
     const float inverseMassB = inverseMass(entityB);
     const float inverseMassTotal = inverseMassA + inverseMassB;
-    if (inverseMassTotal == 0.0f) {
+    if (inverseMassTotal == 0.0f)
+    {
         return;
     }
 
@@ -64,13 +75,15 @@ void handleBodyCollision(Entity entityA, Entity entityB, Vec2 overlap)
 bool isFlyingProjectile(Entity projectile)
 {
     return projectile.hasComponent<CProjectileState>() &&
-        projectile.getComponent<CProjectileState>().phase == ProjectilePhase::Flying;
+           projectile.getComponent<CProjectileState>().phase ==
+               ProjectilePhase::Flying;
 }
 
 void flashDamage(Entity target)
 {
     constexpr int DamageFlashFrames = 8;
-    if (target.hasComponent<CDamageFlash>()) {
+    if (target.hasComponent<CDamageFlash>())
+    {
         target.getComponent<CDamageFlash>().reset();
         return;
     }
@@ -87,12 +100,13 @@ void handleProjectileHit(Scene_Play* scene, Entity target, Entity projectile)
 {
     if (!isFlyingProjectile(projectile) ||
         !projectile.hasComponent<CProjectile>() ||
-        !projectile.hasComponent<CDamage>() ||
-        !target.hasComponent<CHealth>()) {
+        !projectile.hasComponent<CDamage>() || !target.hasComponent<CHealth>())
+    {
         return;
     }
 
-    if (target.getID() == projectile.getComponent<CProjectile>().owner) {
+    if (target.getID() == projectile.getComponent<CProjectile>().owner)
+    {
         return;
     }
 
@@ -100,294 +114,480 @@ void handleProjectileHit(Scene_Play* scene, Entity target, Entity projectile)
     scene->destroyProjectile(projectile.getID());
 }
 
-bool checkCollisionLayerMask(const CCollisionBox& boxA, const CCollisionBox& boxB)
+uint64_t hashCombine(uint64_t seed, uint64_t value)
 {
-    const bool aTargetsB = (boxB.layer & boxA.mask) == boxB.layer;
-    const bool bTargetsA = (boxA.layer & boxB.mask) == boxA.layer;
-    return aTargetsB || bTargetsA;
+    return seed ^ (value + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2));
 }
 
 } // namespace
 
-void BaseCollisionManager::registerHandler(     
-    CollisionMask layerA, 
-    CollisionMask layerB, 
-    Handler handler
-){
-    uint8_t indexA = static_cast<uint8_t>(std::log2(static_cast<uint8_t>(layerA.to_ulong())));
-    uint8_t indexB = static_cast<uint8_t>(std::log2(static_cast<uint8_t>(layerB.to_ulong())));
-    
-    if (indexA > indexB) {
-        std::swap(indexA, indexB);
-    }
-    m_handlerMatrix[indexA][indexB] = handler;
-}
-
-template <typename T>
-void BaseCollisionManager::newQuadtree(Vec2 pos, Vec2 size){
-    auto view = m_ECS->View<T, CTransform>();
-    auto& transformPool = m_ECS->getComponentPool<CTransform>();
-    auto& TPool = m_ECS->getComponentPool<T>();
-
-    m_quadRoot = std::make_unique<Quadtree>(pos, size);
-    for ( auto e : view ){
-        Entity entity = {e, m_ECS};
-        auto entityPos = transformPool.getComponent(e).pos;
-        auto entitySize = TPool.getComponent(e).size;
-        m_quadRoot->insert1<T>(entity, entityPos, entitySize);
-    }
-}
-
-void BaseCollisionManager::handleCollision(
-    EntityID entityIDA, CollisionMask layerA, 
-    EntityID entityIDB, CollisionMask layerB, Vec2 overlap){
-    uint8_t indexA = static_cast<uint8_t>(std::log2(static_cast<uint8_t>(layerA.to_ulong())));
-    uint8_t indexB = static_cast<uint8_t>(std::log2(static_cast<uint8_t>(layerB.to_ulong())));
-    
-    // Ensure entityA always corresponds to the smaller index for handler signature consistency
-    if (indexA > indexB) {
-        std::swap(entityIDA, entityIDB);
-        std::swap(indexA, indexB);
-        overlap*=-1;
-    }
-    
-    Entity entityA = {entityIDA, m_ECS};
-    Entity entityB = {entityIDB, m_ECS};
-    
-    if (m_handlerMatrix[indexA][indexB])
+uint8_t CollisionManager::layerIndex(CollisionMask layer)
+{
+    const auto value = layer.to_ulong();
+    if (value == 0)
     {
-        m_handlerMatrix[indexA][indexB](entityA, entityB, overlap);
+        return 0;
     }
+    return static_cast<uint8_t>(std::log2(static_cast<double>(value)));
 }
 
-Vec2 BaseCollisionManager::calculateDelta(Vec2 aPos, Vec2 aSize, Vec2 bPos, Vec2 bSize) const {
-    return ( (aPos + aSize) - (bPos + bSize) ).abs_elem();
-}
-
-Vec2 BaseCollisionManager::calculateHorizontalMovement(
-    const Vec2& aPos, const Vec2& aSize, 
-    const Vec2& bPos, const Vec2& bSize, 
-    const Vec2& overlap, const Vec2& prevOverlap) const 
+uint64_t CollisionManager::pairKey(size_t first, size_t second)
 {
-    Vec2 move = { 0, 0 };
-    if (prevOverlap.y <= 0) {
+    if (first > second)
+    {
+        std::swap(first, second);
+    }
+    return (static_cast<uint64_t>(first) << 32) | static_cast<uint64_t>(second);
+}
+
+uint64_t CollisionManager::triggerPairKey(const ColliderProxy& first,
+                                          const ColliderProxy& second)
+{
+    EntityID entityA = first.entity;
+    EntityID entityB = second.entity;
+    uint8_t layerA = layerIndex(first.layer);
+    uint8_t layerB = layerIndex(second.layer);
+
+    if (entityA > entityB || (entityA == entityB && layerA > layerB))
+    {
+        std::swap(entityA, entityB);
+        std::swap(layerA, layerB);
+    }
+
+    uint64_t key = 1469598103934665603ULL;
+    key = hashCombine(key, entityA);
+    key = hashCombine(key, entityB);
+    key = hashCombine(key, layerA);
+    key = hashCombine(key, layerB);
+    return key;
+}
+
+bool CollisionManager::layersMatch(const ColliderProxy& first,
+                                   const ColliderProxy& second)
+{
+    const bool firstTargetsSecond =
+        (second.layer & first.targetMask) == second.layer;
+    const bool secondTargetsFirst =
+        (first.layer & second.targetMask) == first.layer;
+    return firstTargetsSecond || secondTargetsFirst;
+}
+
+bool CollisionManager::aabbIntersects(const ColliderProxy& first,
+                                      const ColliderProxy& second)
+{
+    const Vec2 firstMin = first.center - first.halfSize;
+    const Vec2 secondMin = second.center - second.halfSize;
+
+    const bool xOverlap = (firstMin.x + first.size.x > secondMin.x) &&
+                          (secondMin.x + second.size.x > firstMin.x);
+    const bool yOverlap = (firstMin.y + first.size.y > secondMin.y) &&
+                          (secondMin.y + second.size.y > firstMin.y);
+
+    return xOverlap && yOverlap;
+}
+
+bool CollisionManager::hasValidWorldBounds() const
+{
+    return m_worldSize.x > 0.0f && m_worldSize.y > 0.0f;
+}
+
+void CollisionManager::insertColliderProxy(EntityID entityID, size_t shapeIndex,
+                                           const ColliderShape& shape,
+                                           const CTransform& transform,
+                                           bool isStatic,
+                                           std::vector<ColliderProxy>& proxies,
+                                           Quadtree& tree)
+{
+    if (shape.size.x <= 0.0f || shape.size.y <= 0.0f ||
+        shape.layer == EMPTY_MASK)
+    {
+        return;
+    }
+
+    ColliderProxy proxy;
+    proxy.entity = entityID;
+    proxy.shapeIndex = shapeIndex;
+    proxy.center = transform.pos + shape.offset;
+    proxy.prevCenter = transform.prevPos + shape.offset;
+    proxy.size = shape.size;
+    proxy.halfSize = shape.halfSize;
+    proxy.layer = shape.layer;
+    proxy.targetMask = shape.targetMask;
+    proxy.isTrigger = shape.isTrigger;
+    proxy.isStatic = isStatic;
+
+    const size_t proxyIndex = proxies.size();
+    proxies.push_back(proxy);
+    tree.insert(proxyIndex, proxy.center, proxy.size);
+}
+
+Vec2 CollisionManager::calculateDelta(Vec2 aPos, Vec2 aSize, Vec2 bPos,
+                                      Vec2 bSize) const
+{
+    return ((aPos + aSize) - (bPos + bSize)).abs_elem();
+}
+
+Vec2 CollisionManager::calculateHorizontalMovement(
+    const Vec2& aPos, const Vec2& aSize, const Vec2& bPos, const Vec2& bSize,
+    const Vec2& overlap, const Vec2& prevOverlap) const
+{
+    Vec2 move = {0, 0};
+    if (prevOverlap.y <= 0)
+    {
         return move;
     }
-    
-    if ((aPos.x + aSize.x) > (bPos.x + bSize.x)) {
-        move += Vec2 { overlap.x, 0.0f };
+
+    if ((aPos.x + aSize.x) > (bPos.x + bSize.x))
+    {
+        move += Vec2{overlap.x, 0.0f};
     }
-    if ((aPos.x + aSize.x) < (bPos.x + bSize.x)) {
-        move -= Vec2 { overlap.x, 0.0f };
+    if ((aPos.x + aSize.x) < (bPos.x + bSize.x))
+    {
+        move -= Vec2{overlap.x, 0.0f};
     }
     return move;
 }
 
-Vec2 BaseCollisionManager::calculateVerticalMovement(
-    const Vec2& aPos, const Vec2& aSize, 
-    const Vec2& bPos, const Vec2& bSize, 
-    const Vec2& overlap, const Vec2& prevOverlap) const 
+Vec2 CollisionManager::calculateVerticalMovement(
+    const Vec2& aPos, const Vec2& aSize, const Vec2& bPos, const Vec2& bSize,
+    const Vec2& overlap, const Vec2& prevOverlap) const
 {
-    Vec2 move = { 0, 0 };
-    if (prevOverlap.x <= 0) {
+    Vec2 move = {0, 0};
+    if (prevOverlap.x <= 0)
+    {
         return move;
     }
-    
-    if ((aPos.y + aSize.y/2) > (bPos.y + bSize.y/2)) {
-        move += Vec2 { 0.0f, overlap.y };
+
+    if ((aPos.y + aSize.y / 2) > (bPos.y + bSize.y / 2))
+    {
+        move += Vec2{0.0f, overlap.y};
     }
-    if ((aPos.y + aSize.y/2) < (bPos.y + bSize.y/2)) {
-        move -= Vec2 { 0.0f, overlap.y };
+    if ((aPos.y + aSize.y / 2) < (bPos.y + bSize.y / 2))
+    {
+        move -= Vec2{0.0f, overlap.y};
     }
     return move;
 }
 
-Vec2 BaseCollisionManager::collisionOverlap(CTransform t1, CTransform t2, Vec2 b1, Vec2 b2){    
-    Vec2 aSize = b1/2;
-    Vec2 bSize = b2/2;
-    Vec2 aPos = t1.pos - b1/2;
-    Vec2 bPos = t2.pos - b2/2;
-    Vec2 aPrevPos = t1.prevPos - b1/2;
-    Vec2 bPrevPos = t2.prevPos - b2/2;
-    
-    Vec2 delta = calculateDelta(aPos, aSize, bPos, bSize);
-    Vec2 prevDelta = calculateDelta(aPrevPos, aSize, bPrevPos, bSize);
-    Vec2 overlap = aSize + bSize - delta;
-    Vec2 prevOverlap = aSize + bSize - prevDelta;
-    
-    Vec2 horizontalMove = calculateHorizontalMovement(aPos, aSize, bPos, bSize, overlap, prevOverlap);
-    Vec2 verticalMove = calculateVerticalMovement(aPos, aSize, bPos, bSize, overlap, prevOverlap);
-    
+Vec2 CollisionManager::collisionOverlap(const ColliderProxy& first,
+                                        const ColliderProxy& second) const
+{
+    const Vec2 firstTopLeft = first.center - first.halfSize;
+    const Vec2 secondTopLeft = second.center - second.halfSize;
+    const Vec2 firstPrevTopLeft = first.prevCenter - first.halfSize;
+    const Vec2 secondPrevTopLeft = second.prevCenter - second.halfSize;
+
+    const Vec2 delta = calculateDelta(firstTopLeft, first.halfSize,
+                                      secondTopLeft, second.halfSize);
+    const Vec2 prevDelta = calculateDelta(firstPrevTopLeft, first.halfSize,
+                                          secondPrevTopLeft, second.halfSize);
+    const Vec2 overlap = first.halfSize + second.halfSize - delta;
+    const Vec2 prevOverlap = first.halfSize + second.halfSize - prevDelta;
+
+    const Vec2 horizontalMove =
+        calculateHorizontalMovement(firstTopLeft, first.halfSize, secondTopLeft,
+                                    second.halfSize, overlap, prevOverlap);
+    const Vec2 verticalMove =
+        calculateVerticalMovement(firstTopLeft, first.halfSize, secondTopLeft,
+                                  second.halfSize, overlap, prevOverlap);
+
     return horizontalMove + verticalMove;
 }
 
-bool BaseCollisionManager::isCollided(
-    CTransform t1, 
-    CTransform t2, 
-    CCollisionBox b1, 
-    CCollisionBox b2
-){
-    Vec2 aSize = b1.size;
-    Vec2 bSize = b2.size;
-    Vec2 aPos = t1.pos - b1.halfSize;
-    Vec2 bPos = t2.pos - b2.halfSize;
+void CollisionManager::registerSolidHandler(CollisionMask layerA,
+                                            CollisionMask layerB,
+                                            Handler handler)
+{
+    uint8_t indexA = layerIndex(layerA);
+    uint8_t indexB = layerIndex(layerB);
 
-    bool x_overlap = (aPos.x + aSize.x > bPos.x) && (bPos.x + bSize.x > aPos.x);
-    bool y_overlap = (aPos.y + aSize.y > bPos.y) && (bPos.y + bSize.y > aPos.y);
-
-    return (x_overlap && y_overlap);
+    if (indexA > indexB)
+    {
+        std::swap(indexA, indexB);
+    }
+    m_solidHandlers[indexA][indexB] = handler;
 }
 
-bool BaseCollisionManager::isCollided(
-    CTransform t1, 
-    CTransform t2, 
-    CInteractionBox b1, 
-    CInteractionBox b2){
-    Vec2 aSize = b1.size;
-    Vec2 bSize = b2.size;
-    Vec2 aPos = t1.pos - b1.halfSize;
-    Vec2 bPos = t2.pos - b2.halfSize;
+void CollisionManager::registerTriggerHandler(CollisionMask layerA,
+                                              CollisionMask layerB,
+                                              Handler handler)
+{
+    uint8_t indexA = layerIndex(layerA);
+    uint8_t indexB = layerIndex(layerB);
 
-    bool x_overlap = (aPos.x + aSize.x > bPos.x) && (bPos.x + bSize.x > aPos.x);
-    bool y_overlap = (aPos.y + aSize.y > bPos.y) && (bPos.y + bSize.y > aPos.y);
-
-    return (x_overlap && y_overlap);
+    if (indexA > indexB)
+    {
+        std::swap(indexA, indexB);
+    }
+    m_triggerHandlers[indexA][indexB] = handler;
 }
 
-bool BaseCollisionManager::isCollided(CTransform t1, CTransform t2, CBox b1, CBox b2){
-    Vec2 aSize = b1.size;
-    Vec2 bSize = b2.size;
-    Vec2 aPos = t1.pos - b1.halfSize;
-    Vec2 bPos = t2.pos - b2.halfSize;
+void CollisionManager::dispatch(CollisionMatrix& matrix, EntityID entityIDA,
+                                CollisionMask layerA, EntityID entityIDB,
+                                CollisionMask layerB, Vec2 overlap)
+{
+    uint8_t indexA = layerIndex(layerA);
+    uint8_t indexB = layerIndex(layerB);
 
-    bool x_overlap = (aPos.x + aSize.x > bPos.x) && (bPos.x + bSize.x > aPos.x);
-    bool y_overlap = (aPos.y + aSize.y > bPos.y) && (bPos.y + bSize.y > aPos.y);
+    if (indexA > indexB)
+    {
+        std::swap(entityIDA, entityIDB);
+        std::swap(indexA, indexB);
+        overlap *= -1.0f;
+    }
 
-    return (x_overlap && y_overlap);
-}
+    Entity entityA = {entityIDA, m_ECS};
+    Entity entityB = {entityIDB, m_ECS};
 
-void BaseCollisionManager::renderQuadtree(RenderBackend& renderer){
-    Color color = {255, 0, 0, 255};
-    m_quadRoot->renderBoundary(renderer, color);
-}
-
-CollisionManager::CollisionManager(ECS* ecs, Scene_Play* scene){
-    m_ECS = ecs;
-    m_scene = scene;
-    registerHandler(PLAYER_LAYER, OBSTACLE_LAYER, handleBodyCollision);
-    registerHandler(PLAYER_LAYER, ENEMY_LAYER, handleBodyCollision);
-    registerHandler(PLAYER_LAYER, FRIENDLY_LAYER, handleBodyCollision);
-    registerHandler(FRIENDLY_LAYER, OBSTACLE_LAYER, handleBodyCollision);
-    registerHandler(FRIENDLY_LAYER, FRIENDLY_LAYER, handleBodyCollision);
-    registerHandler(FRIENDLY_LAYER, ENEMY_LAYER, handleBodyCollision);
-    registerHandler(
-        ENEMY_LAYER,
-        PROJECTILE_LAYER,
-        [this](Entity enemy, Entity projectile, Vec2 overlap) {
-            handleProjectileHit(m_scene, enemy, projectile);
-        }
-    );
-    registerHandler(
-        PLAYER_LAYER,
-        PROJECTILE_LAYER,
-        [this](Entity player, Entity projectile, Vec2 overlap) {
-            handleProjectileHit(m_scene, player, projectile);
-        }
-    );
-    registerHandler(
-        FRIENDLY_LAYER,
-        PROJECTILE_LAYER,
-        [this](Entity friendly, Entity projectile, Vec2 overlap) {
-            handleProjectileHit(m_scene, friendly, projectile);
-        }
-    );
-    registerHandler(ENEMY_LAYER, ENEMY_LAYER, handleBodyCollision);
-    registerHandler(ENEMY_LAYER, OBSTACLE_LAYER, handleBodyCollision);
-    registerHandler(
-        PROJECTILE_LAYER,
-        OBSTACLE_LAYER,
-        [this](Entity projectile, Entity obstacle, Vec2 overlap) {
-            if (!projectile.hasComponent<CProjectileState>() ||
-                projectile.getComponent<CProjectileState>().phase != ProjectilePhase::Flying) {
-                return;
-            }
-
-            m_scene->destroyProjectile(projectile.getID());
-        }
-    );
-}
-
-void CollisionManager::processQuadtreeLeaf(std::vector<Entity>& entityVector) {
-    auto& collisionPool = m_ECS->getComponentPool<CCollisionBox>();
-    auto& transformPool = m_ECS->getComponentPool<CTransform>();
-    
-    // Double loop over all entities inside this quadtree leaf
-    for (size_t a = 0; a < entityVector.size(); ++a) {
-        EntityID entityIDA = entityVector[a].getID();
-        auto& collisionA = collisionPool.getComponent(entityIDA);
-        auto& transformA = transformPool.getComponent(entityIDA);
-        
-        for (size_t b = a + 1; b < entityVector.size(); ++b) {
-            EntityID entityIDB = entityVector[b].getID();
-            auto& collisionB = collisionPool.getComponent(entityIDB);
-            auto& transformB = transformPool.getComponent(entityIDB);
-            
-            // Check if entities actually collide
-            if (!isCollided(transformA, transformB, collisionA, collisionB)) {
-                continue;
-            }
-            if (!checkCollisionLayerMask(collisionA, collisionB)) {
-                continue;
-            }
-            
-            // Calculate overlap and handle collision
-            auto overlap = collisionOverlap(transformA, transformB, collisionA.size, collisionB.size);
-            handleCollision(entityIDA, collisionA.layer, entityIDB, collisionB.layer, overlap);
-        }
+    if (matrix[indexA][indexB])
+    {
+        matrix[indexA][indexB](entityA, entityB, overlap);
     }
 }
 
-void CollisionManager::doCollisions(Vec2 treePos, Vec2 treeSize){
-    newQuadtree<CCollisionBox>(treePos, treeSize);
-    auto quadVector = m_quadRoot->createQuadtreeVector();
-    
-    // Process all quadtree leaves
-    for (auto quadleaf : quadVector) {
-        std::vector<Entity> entityVector = quadleaf->getObjects();
-        processQuadtreeLeaf(entityVector);
-    }
-}
+void CollisionManager::buildQuadtree()
+{
+    m_proxies = m_staticProxies;
+    m_processedShapePairs.clear();
+    m_processedTriggerPairs.clear();
 
-void InteractionManager::handlePlayerEnemy(Entity player, Entity enemy, Vec2 overlap){
-    if (!enemy.hasComponent<CWeapon>() || !enemy.hasComponent<CInput>()){
+    if (!hasValidWorldBounds())
+    {
+        m_quadRoot = nullptr;
+        m_proxies.clear();
         return;
     }
-    CInput& input = enemy.getComponent<CInput>();
-    CWeapon& weapon = enemy.getComponent<CWeapon>();
-    if (weapon.delay <= 0){
-        input.attack = true;
+
+    if (m_staticQuadRoot)
+    {
+        m_quadRoot = m_staticQuadRoot->clone();
     }
-    return;
+    else
+    {
+        m_quadRoot = std::make_unique<Quadtree>(m_worldCenter, m_worldSize);
+    }
+
+    for (auto [entityID, collider, transform] :
+         m_ECS->constView<CCollider, CTransform>(ecs::Exclude<CStatic>{}))
+    {
+        for (size_t shapeIndex = 0; shapeIndex < collider.shapes.size();
+             ++shapeIndex)
+        {
+            const ColliderShape& shape = collider.shapes[shapeIndex];
+            insertColliderProxy(entityID, shapeIndex, shape, transform, false,
+                                m_proxies, *m_quadRoot);
+        }
+    }
 }
 
-void InteractionManager::handleDamageHitbox(Entity entityA, Entity entityB, Vec2 overlap)
+void CollisionManager::processQuadtreeLeaf(
+    const std::vector<size_t>& proxyIndices)
+{
+    for (size_t a = 0; a < proxyIndices.size(); ++a)
+    {
+        const size_t proxyIndexA = proxyIndices[a];
+        const ColliderProxy& proxyA = m_proxies[proxyIndexA];
+
+        for (size_t b = a + 1; b < proxyIndices.size(); ++b)
+        {
+            const size_t proxyIndexB = proxyIndices[b];
+            const ColliderProxy& proxyB = m_proxies[proxyIndexB];
+
+            if (proxyA.entity == proxyB.entity)
+            {
+                continue;
+            }
+
+            if (proxyA.isStatic && proxyB.isStatic)
+            {
+                continue;
+            }
+
+            const uint64_t shapePair = pairKey(proxyIndexA, proxyIndexB);
+            if (!m_processedShapePairs.insert(shapePair).second)
+            {
+                continue;
+            }
+
+            if (!layersMatch(proxyA, proxyB) || !aabbIntersects(proxyA, proxyB))
+            {
+                continue;
+            }
+
+            if (proxyA.isTrigger || proxyB.isTrigger)
+            {
+                const uint64_t triggerPair = triggerPairKey(proxyA, proxyB);
+                if (m_processedTriggerPairs.insert(triggerPair).second)
+                {
+                    dispatch(m_triggerHandlers, proxyA.entity, proxyA.layer,
+                             proxyB.entity, proxyB.layer, {0, 0});
+                }
+                continue;
+            }
+
+            const Vec2 overlap = collisionOverlap(proxyA, proxyB);
+            handleBodyCollision({proxyA.entity, m_ECS}, {proxyB.entity, m_ECS},
+                                overlap);
+            dispatch(m_solidHandlers, proxyA.entity, proxyA.layer,
+                     proxyB.entity, proxyB.layer, overlap);
+        }
+    }
+}
+
+CollisionManager::CollisionManager(ECS* ecs, Scene_Play* scene)
+    : m_ECS(ecs), m_scene(scene)
+{
+    registerSolidHandler(ENEMY_LAYER, PROJECTILE_LAYER,
+                         [this](Entity enemy, Entity projectile, Vec2)
+                         { handleProjectileHit(m_scene, enemy, projectile); });
+    registerSolidHandler(PLAYER_LAYER, PROJECTILE_LAYER,
+                         [this](Entity player, Entity projectile, Vec2)
+                         { handleProjectileHit(m_scene, player, projectile); });
+    registerSolidHandler(
+        FRIENDLY_LAYER, PROJECTILE_LAYER,
+        [this](Entity projectile, Entity friendly, Vec2)
+        { handleProjectileHit(m_scene, friendly, projectile); });
+    registerSolidHandler(PROJECTILE_LAYER, OBSTACLE_LAYER,
+                         [this](Entity projectile, Entity, Vec2)
+                         {
+                             if (!isFlyingProjectile(projectile))
+                             {
+                                 return;
+                             }
+                             m_scene->destroyProjectile(projectile.getID());
+                         });
+
+    registerTriggerHandler(PLAYER_LAYER, FRIENDLY_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handlePlayerFriendly(a, b, overlap); });
+    registerTriggerHandler(PLAYER_LAYER, ENEMY_LAYER,
+                           [this](Entity a, Entity b, Vec2)
+                           { m_scene->tryPossess(a.getID(), b.getID()); });
+    registerTriggerHandler(PLAYER_LAYER, LOOT_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handlePlayerLoot(a, b, overlap); });
+    registerTriggerHandler(PLAYER_LAYER, AREA_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handlePlayerArea(a, b, overlap); });
+    registerTriggerHandler(FRIENDLY_LAYER, WATER_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handleMobWater(a, b, overlap); });
+    registerTriggerHandler(ENEMY_LAYER, WATER_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handleMobWater(a, b, overlap); });
+    registerTriggerHandler(PLAYER_LAYER, WATER_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handleMobWater(a, b, overlap); });
+    registerTriggerHandler(DAMAGE_LAYER, ENEMY_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handleDamageHitbox(a, b, overlap); });
+    registerTriggerHandler(DAMAGE_LAYER, PLAYER_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handleDamageHitbox(a, b, overlap); });
+    registerTriggerHandler(DAMAGE_LAYER, FRIENDLY_LAYER,
+                           [this](Entity a, Entity b, Vec2 overlap)
+                           { handleDamageHitbox(a, b, overlap); });
+}
+
+void CollisionManager::setWorldBounds(Vec2 center, Vec2 size)
+{
+    m_worldCenter = center;
+    m_worldSize = size;
+    if (!hasValidWorldBounds())
+    {
+        m_quadRoot = nullptr;
+        m_staticQuadRoot = nullptr;
+        m_staticProxies.clear();
+        return;
+    }
+    m_staticProxies.clear();
+    m_staticQuadRoot = std::make_unique<Quadtree>(m_worldCenter, m_worldSize);
+    m_quadRoot = m_staticQuadRoot->clone();
+}
+
+void CollisionManager::rebuildStaticQuadtree()
+{
+    m_staticProxies.clear();
+    if (!hasValidWorldBounds())
+    {
+        m_staticQuadRoot = nullptr;
+        m_quadRoot = nullptr;
+        return;
+    }
+
+    m_staticQuadRoot = std::make_unique<Quadtree>(m_worldCenter, m_worldSize);
+    for (auto [entityID, collider, transform, staticMarker] :
+         m_ECS->constView<CCollider, CTransform, CStatic>())
+    {
+        for (size_t shapeIndex = 0; shapeIndex < collider.shapes.size();
+             ++shapeIndex)
+        {
+            const ColliderShape& shape = collider.shapes[shapeIndex];
+            insertColliderProxy(entityID, shapeIndex, shape, transform, true,
+                                m_staticProxies, *m_staticQuadRoot);
+        }
+    }
+
+    m_quadRoot = m_staticQuadRoot->clone();
+    m_proxies = m_staticProxies;
+}
+
+void CollisionManager::doCollisions()
+{
+    m_entitiesInWater.clear();
+    buildQuadtree();
+    if (!m_quadRoot)
+    {
+        if (m_scene)
+        {
+            m_scene->updateSwimmingState(m_entitiesInWater);
+        }
+        return;
+    }
+
+    auto quadVector = m_quadRoot->createQuadtreeVector();
+
+    for (const auto& quadleaf : quadVector)
+    {
+        processQuadtreeLeaf(quadleaf->getObjects());
+    }
+
+    if (m_scene)
+    {
+        m_scene->updateSwimmingState(m_entitiesInWater);
+    }
+}
+
+void CollisionManager::renderQuadtree(RenderBackend& renderer)
+{
+    if (!m_quadRoot)
+    {
+        return;
+    }
+    m_quadRoot->renderBoundary(renderer, {255, 0, 0, 255});
+}
+
+void CollisionManager::handleDamageHitbox(Entity entityA, Entity entityB, Vec2)
 {
     Entity hitbox = entityA;
     Entity target = entityB;
-    if (!hitbox.hasComponent<CAttackHitbox>()) {
+    if (!hitbox.hasComponent<CAttackHitbox>())
+    {
         std::swap(hitbox, target);
     }
 
     if (!hitbox.hasComponent<CAttackHitbox>() ||
-        !hitbox.hasComponent<CDamage>() ||
-        !target.hasComponent<CHealth>()) {
+        !hitbox.hasComponent<CDamage>() || !target.hasComponent<CHealth>())
+    {
         return;
     }
 
     CAttackHitbox& attackHitbox = hitbox.getComponent<CAttackHitbox>();
     const EntityID targetID = target.getID();
     if (targetID == attackHitbox.owner ||
-        attackHitbox.hitEntities.find(targetID) != attackHitbox.hitEntities.end()) {
+        attackHitbox.hitEntities.find(targetID) !=
+            attackHitbox.hitEntities.end())
+    {
         return;
     }
 
@@ -395,8 +595,8 @@ void InteractionManager::handleDamageHitbox(Entity entityA, Entity entityB, Vec2
     applyDamage(target, hitbox.getComponent<CDamage>().damage);
 }
 
-bool InteractionManager::talkToNPC(Entity player, Entity friendly){
-
+bool CollisionManager::talkToNPC(Entity player, Entity friendly)
+{
     if (!player.hasComponent<CInput>())
     {
         return false;
@@ -405,116 +605,90 @@ bool InteractionManager::talkToNPC(Entity player, Entity friendly){
     {
         return false;
     }
-    
-    int currentQuestID = m_scene->getStoryManager().getCurrentQuestID();
+
     std::string name = friendly.getComponent<CName>().name;
     std::string currentDialog = m_scene->getStoryManager().getDialog(name);
 
     bool hasDialog = false;
-    if (friendly.hasComponent<CChild>()) {
-        for (const auto& childLink : friendly.getComponent<CChild>().children) {
-            if (m_ECS->isAlive(childLink.child) && m_ECS->hasComponent<CText>(childLink.child)) {
+    if (friendly.hasComponent<CChild>())
+    {
+        for (const auto& childLink : friendly.getComponent<CChild>().children)
+        {
+            if (m_ECS->isAlive(childLink.child) &&
+                m_ECS->hasComponent<CText>(childLink.child))
+            {
                 hasDialog = true;
                 break;
             }
         }
     }
 
-    if (!hasDialog) {
+    if (!hasDialog)
+    {
         m_scene->SpawnDialog(currentDialog, 16, "Minecraft", friendly.getID());
     }
     m_scene->Emit(Event{EventType::DialogueFinished, name});
     return true;
-} 
-
-bool InteractionManager::possesNPC(Entity player, Entity friendly){
-    if (!player.hasComponent<CInput>())          { return false; }
-    if (!player.getComponent<CInput>().posses)   { return false; }
-    if (!friendly.hasComponent<CPossesLevel>())  { return false; }
-
-    friendly.removeComponent<CPossesLevel>();
-    EntityID oldID = player.getID();
-    EntityID newID = friendly.getID();
-
-    // 1. Transfer all components the systems depend on BEFORE changing m_player
-    m_ECS->copyComponent<CCollisionBox>(newID, oldID);
-    m_ECS->copyComponent<CInteractionBox>(newID, oldID);
-    m_ECS->copyComponent<CInventory>(newID, oldID);
-    m_ECS->copyComponent<CHealth>(newID, oldID);
-    if (player.hasComponent<CCurrency>()) {
-        m_ECS->copyComponent<CCurrency>(newID, oldID);
-    }
-    m_ECS->copyComponent<CState>(newID, oldID);
-
-    // Copy weapon only if old player had one
-    if (player.hasComponent<CWeapon>()) {
-        m_ECS->copyComponent<CWeapon>(newID, oldID);
-    }
-
-    // 2. Give the new player an input component
-    if (!friendly.hasComponent<CInput>()) {
-        friendly.addComponent<CInput>();
-    }
-
-    // 3. Queue the old player for removal BEFORE updating m_player
-    //    so no system tries to read m_player = newID while oldID still exists
-    m_ECS->queueRemoveEntity(oldID);
-
-    // 4. Update m_player last, after everything is set up
-    m_scene->changePlayerID(newID);
-
-    return true;
 }
 
-void InteractionManager::handlePlayerFriendly(Entity player, Entity friendly, Vec2 overlap){
-    if (talkToNPC(player, friendly)){
+void CollisionManager::handlePlayerFriendly(Entity player, Entity friendly,
+                                            Vec2)
+{
+    if (talkToNPC(player, friendly))
+    {
         return;
     }
-    possesNPC(player, friendly);
-    return;
+    m_scene->tryPossess(player.getID(), friendly.getID());
 }
 
-bool InteractionManager::addItemToInventory(Entity player, const Item& item)
+bool CollisionManager::addItemToInventory(Entity player, const Item& item)
 {
-    if (!player.hasComponent<CInventory>()) {
+    if (!player.hasComponent<CInventory>())
+    {
         return false;
     }
 
     auto& inventory = player.getComponent<CInventory>();
     auto& activeItem = inventory.activeItem;
-    for (auto& slot : inventory.items) {
-        if (slot.id != -1) {
+    for (int i = 0; i < inventory.size(); ++i)
+    {
+        auto& slot = inventory.items[i];
+        if (slot.id != -1)
+        {
             continue;
         }
 
         int index = slot.index;
         slot = item;
         slot.index = index;
-        if (index == activeItem.index){
+        if (index == activeItem.index)
+        {
             m_scene->updateActiveItem(index);
         }
         return true;
     }
 
-    if (!player.hasComponent<CTransform>()) {
+    if (!player.hasComponent<CTransform>())
+    {
         return false;
     }
 
     const int activeIndex = activeItem.index;
-    if (activeIndex < 0 || activeIndex >= static_cast<int>(inventory.items.size())) {
+    if (activeIndex < 0 || activeIndex >= inventory.size())
+    {
         return false;
     }
 
     Item droppedItem = inventory.items[activeIndex];
-    if (droppedItem.id == -1) {
+    if (droppedItem.id == -1)
+    {
         return false;
     }
 
-    EntityID droppedID = m_scene->DropItem(
-        droppedItem,
-        player.getComponent<CTransform>().pos
-    );
-    if (droppedID == static_cast<EntityID>(-1)) {
+    EntityID droppedID =
+        m_scene->DropItem(droppedItem, player.getComponent<CTransform>().pos);
+    if (droppedID == static_cast<EntityID>(-1))
+    {
         return false;
     }
 
@@ -524,40 +698,43 @@ bool InteractionManager::addItemToInventory(Entity player, const Item& item)
     return true;
 }
 
-void InteractionManager::showLootLabel(Entity loot, const std::string& name)
+void CollisionManager::showLootLabel(Entity loot, const std::string& name)
 {
     constexpr int LabelLifespan = 16;
 
-    if (loot.hasComponent<CChild>()) {
-        for (const auto& childLink : loot.getComponent<CChild>().children) {
-            if (!m_ECS->isAlive(childLink.child) || !m_ECS->hasComponent<CText>(childLink.child)) {
+    if (loot.hasComponent<CChild>())
+    {
+        for (const auto& childLink : loot.getComponent<CChild>().children)
+        {
+            if (!m_ECS->isAlive(childLink.child) ||
+                !m_ECS->hasComponent<CText>(childLink.child))
+            {
                 continue;
             }
 
             CText& label = m_ECS->getComponent<CText>(childLink.child);
             label.text = name;
-            if (m_ECS->hasComponent<CLifespan>(childLink.child)) {
-                m_ECS->getComponent<CLifespan>(childLink.child).lifespan = LabelLifespan;
+            if (m_ECS->hasComponent<CLifespan>(childLink.child))
+            {
+                m_ECS->getComponent<CLifespan>(childLink.child).lifespan =
+                    LabelLifespan;
             }
-            else {
+            else
+            {
                 m_ECS->addComponent<CLifespan>(childLink.child, LabelLifespan);
             }
             return;
         }
     }
 
-    m_scene->SpawnTextBox(
-        name,
-        12,
-        "Minecraft",
-        loot.getID(),
-        Vec2{0, -24},
-        LabelLifespan
-    );
+    m_scene->SpawnTextBox(name, 12, "Minecraft", loot.getID(), Vec2{0, -24},
+                          LabelLifespan);
 }
 
-void InteractionManager::handlePlayerLoot(Entity player, Entity loot, Vec2 overlap){
-    if (!loot.hasComponent<CName>() || !loot.hasComponent<CItem>()){
+void CollisionManager::handlePlayerLoot(Entity player, Entity loot, Vec2)
+{
+    if (!loot.hasComponent<CName>() || !loot.hasComponent<CItem>())
+    {
         return;
     }
 
@@ -566,46 +743,57 @@ void InteractionManager::handlePlayerLoot(Entity player, Entity loot, Vec2 overl
     Item item = m_scene->getInventoryManager().getItem(itemID);
     CItem& lootItem = loot.getComponent<CItem>();
     const PickupMode pickupMode = lootItem.hasPickupModeOverride
-        ? lootItem.pickupModeOverride
-        : item.pickupMode;
+                                      ? lootItem.pickupModeOverride
+                                      : item.pickupMode;
     const bool isCurrency = item.type == ItemType::Currency;
 
-    if (!isCurrency || pickupMode == PickupMode::Manual) {
+    if (!isCurrency || pickupMode == PickupMode::Manual)
+    {
         showLootLabel(loot, item.name);
     }
 
-    if (pickupMode == PickupMode::Manual) {
-        if (!player.hasComponent<CInput>() || !player.getComponent<CInput>().interact) {
+    if (pickupMode == PickupMode::Manual)
+    {
+        if (!player.hasComponent<CInput>() ||
+            !player.getComponent<CInput>().interact)
+        {
             return;
         }
     }
 
-    if (isCurrency) {
-        if (!m_scene->addCurrencyToPlayer(item)) {
+    if (isCurrency)
+    {
+        if (!m_scene->addCurrencyToPlayer(item))
+        {
             return;
         }
         loot.removeEntity();
         loot.addComponent<CAudio>("loot_pickup");
-        if (pickupMode == PickupMode::Manual && player.hasComponent<CInput>()) {
+        if (pickupMode == PickupMode::Manual && player.hasComponent<CInput>())
+        {
             player.getComponent<CInput>().interact = false;
         }
         return;
     }
 
-    if (!addItemToInventory(player, item)) {
+    if (!addItemToInventory(player, item))
+    {
         return;
     }
     loot.removeEntity();
     loot.addComponent<CAudio>("loot_pickup");
-    if (player.hasComponent<CInput>()) {
+    if (player.hasComponent<CInput>())
+    {
         player.getComponent<CInput>().interact = false;
     }
     m_scene->Emit(Event{EventType::ItemPickedUp, name});
     return;
 }
 
-void InteractionManager::handlePlayerArea(Entity player, Entity area, Vec2 overlap){
-    if (!area.hasComponent<CEvent>()){
+void CollisionManager::handlePlayerArea(Entity, Entity area, Vec2)
+{
+    if (!area.hasComponent<CEvent>())
+    {
         return;
     }
     Event event = area.getComponent<CEvent>().event;
@@ -613,93 +801,17 @@ void InteractionManager::handlePlayerArea(Entity player, Entity area, Vec2 overl
     return;
 }
 
-InteractionManager::InteractionManager(ECS* ecs, Scene_Play* scene){
-    m_ECS = ecs;
-    m_scene = scene;
-    registerHandler(PLAYER_LAYER, ENEMY_LAYER, 
-        [this](Entity a, Entity b, Vec2 overlap) {handlePlayerEnemy(a, b, overlap);}
-    );
-    registerHandler(PLAYER_LAYER, FRIENDLY_LAYER, 
-        [this](Entity a, Entity b, Vec2 overlap) {handlePlayerFriendly(a, b, overlap);}
-    );
-    registerHandler(PLAYER_LAYER, LOOT_LAYER, 
-        [this](Entity a, Entity b, Vec2 overlap) {handlePlayerLoot(a, b, overlap);}
-    );
-    registerHandler(PLAYER_LAYER, AREA_LAYER, 
-        [this](Entity a, Entity b, Vec2 overlap) {handlePlayerArea(a, b, overlap);}
-    );
-    registerHandler(DAMAGE_LAYER, ENEMY_LAYER,
-        [this](Entity a, Entity b, Vec2 overlap) {handleDamageHitbox(a, b, overlap);}
-    );
-    registerHandler(DAMAGE_LAYER, PLAYER_LAYER,
-        [this](Entity a, Entity b, Vec2 overlap) {handleDamageHitbox(a, b, overlap);}
-    );
-    registerHandler(DAMAGE_LAYER, FRIENDLY_LAYER,
-        [this](Entity a, Entity b, Vec2 overlap) {handleDamageHitbox(a, b, overlap);}
-    );
-    // registerHandler(PLAYER_LAYER, AREA_LAYER, 
-    //     [this](Entity a, Entity b, Vec2 overlap) {handlePlayerArea(a, b, overlap);}
-    // );
-}
-
-bool InteractionManager::checkInteractionLayerMask(const CInteractionBox& boxA, const CInteractionBox& boxB) const {
-    const bool aIsDamage = (boxA.layer & DAMAGE_LAYER) == DAMAGE_LAYER;
-    const bool bIsDamage = (boxB.layer & DAMAGE_LAYER) == DAMAGE_LAYER;
-
-    if (aIsDamage && !bIsDamage) {
-        return (boxB.layer & boxA.mask) != boxB.layer;
-    }
-    if (bIsDamage && !aIsDamage) {
-        return (boxA.layer & boxB.mask) != boxA.layer;
+void CollisionManager::handleMobWater(Entity mob, Entity, Vec2)
+{
+    m_entitiesInWater.insert(mob.getID());
+    if (m_scene)
+    {
+        m_scene->spawnSwimming(mob.getID());
     }
 
-    bool BLayer = (boxB.layer & boxA.mask) != boxB.layer;
-    bool ALayer = (boxA.layer & boxB.mask) != boxA.layer;
-    return BLayer || ALayer;
-}
-
-void InteractionManager::processInteractionLeaf(std::vector<Entity>& entityVector) {
-    auto& interactionPool = m_ECS->getComponentPool<CInteractionBox>();
-    auto& transformPool = m_ECS->getComponentPool<CTransform>();
-    
-    for (size_t a = 0; a < entityVector.size(); ++a) {
-        EntityID idA = entityVector[a].getID();
-        auto& interactionA = interactionPool.getComponent(idA);
-        auto& transformA = transformPool.getComponent(idA);
-        
-        for (size_t b = a + 1; b < entityVector.size(); ++b) {
-            EntityID idB = entityVector[b].getID();
-            
-            // Skip self-collision
-            if (idA == idB) {
-                continue;
-            }
-            
-            auto& interactionB = interactionPool.getComponent(idB);
-            auto& transformB = transformPool.getComponent(idB);
-            
-            // Check if interaction boxes collide
-            if (!isCollided(transformA, transformB, interactionA, interactionB)) {
-                continue;
-            }
-            
-            // Check layer mask compatibility
-            if (checkInteractionLayerMask(interactionA, interactionB)) {
-                continue;
-            }
-            
-            // Handle the interaction
-            handleCollision(idA, interactionA.layer, idB, interactionB.layer, {0, 0});
-        }
+    if (mob.hasComponent<CVelocity>())
+    {
+        mob.getComponent<CVelocity>().vel /= 2;
     }
-}
-
-void InteractionManager::doInteractions(Vec2 treePos, Vec2 treeSize){
-    newQuadtree<CInteractionBox>(treePos, treeSize);
-    auto quadVector = m_quadRoot->createQuadtreeVector();
-
-    for (auto quadleaf : quadVector) {
-        std::vector<Entity> entityVector = quadleaf->getObjects();
-        processInteractionLeaf(entityVector);
-    }
+    return;
 }

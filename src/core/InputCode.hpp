@@ -13,6 +13,7 @@ enum class InputCode : std::uint16_t
     D,
     Right,
     I,
+    L,
     E,
     LeftShift,
     LeftCtrl,
@@ -40,6 +41,7 @@ enum class InputCode : std::uint16_t
     Num7,
     Num8,
     Num9,
+    Delete,
     MouseLeft,
     MouseRight,
     MouseWheel
