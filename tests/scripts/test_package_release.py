@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 import subprocess
 import tarfile
 import tempfile
@@ -85,13 +86,18 @@ class PackageReleaseTests(unittest.TestCase):
             executable.write_bytes(b"executable")
             library = root / "libSDL3-real.so"
             library.write_bytes(b"library")
-            symlink = root / "libSDL3.so.0"
-            symlink.symlink_to(library.name)
-            with patch.object(release, "linked_libraries", return_value={"libSDL3.so.0": symlink}):
+            source = library
+            if os.name == "posix":
+                source = root / "libSDL3.so.0"
+                source.symlink_to(library.name)
+            with patch.object(release, "linked_libraries", return_value={"libSDL3.so.0": source}):
                 archive = release.package(root, executable, root / "dist", "TestGame")
             with tarfile.open(archive) as tar:
-                self.assertTrue(tar.getmember("TestGame/play.sh").mode & 0o111)
-                self.assertTrue(tar.getmember("TestGame/heavenhell").mode & 0o111)
+                for filename in ("play.sh", "heavenhell"):
+                    member = tar.getmember(f"TestGame/{filename}")
+                    self.assertTrue(member.isfile())
+                    if os.name == "posix":
+                        self.assertTrue(member.mode & 0o111)
                 self.assertTrue(tar.getmember("TestGame/lib/libSDL3.so.0").isfile())
                 launcher = tar.extractfile("TestGame/play.sh").read().decode()
                 self.assertIn('cd "$GAME_DIR"', launcher)

@@ -75,9 +75,9 @@ void writeRegistry(const ScopedWorkspace& workspace,
                   active + R"(",
   "layouts": [
     {"id":"first","displayName":"First","terrainPath":"terrain.png","placementPath":")" +
-                  (workspace.path / "layouts/first.json").string() + R"("},
+                  (workspace.path / "layouts/first.json").generic_string() + R"("},
     {"id":"second","displayName":"Second","terrainPath":"terrain.png","placementPath":")" +
-                  (workspace.path / "layouts/second.json").string() + R"("}
+                  (workspace.path / "layouts/second.json").generic_string() + R"("}
   ]
 })");
     writeFile(
