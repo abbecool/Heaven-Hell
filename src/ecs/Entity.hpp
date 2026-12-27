@@ -4,7 +4,8 @@
 #include <utility> // For std::forward
 #include <cstdint> // For uint32_t (EntityID)
 
-using EntityID = uint32_t; // Define EntityID as uint32_t
+#include "motor/EntityID.hpp"
+using motor::EntityID;
 
 class Entity
 {

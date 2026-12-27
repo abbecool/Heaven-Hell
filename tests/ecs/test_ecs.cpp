@@ -13,6 +13,7 @@ namespace
 {
 
 using TestSupport::require;
+using motor::INITIAL_ENTITY_CAPACITY;
 
 struct TestComponent
 {
@@ -40,6 +41,27 @@ size_t countQuadtreeObjectOccurrences(Quadtree& tree, size_t objectIndex)
             std::count(objects.begin(), objects.end(), objectIndex));
     }
     return occurrences;
+}
+
+void testMixedComponentCleanup()
+{
+    ECS world;
+    const auto id = world.addEntity();
+    world.addComponent<motor::CName>(id, "coin");
+    world.addComponent<CCurrency>(id).value = 7;
+    world.queueRemoveEntity(id);
+
+    int matches = 0;
+    for (auto [entity, name, currency] : world.View<motor::CName, CCurrency>())
+    {
+        require(entity == id && name.name == "coin" && currency.value == 7,
+                "mixed view lost the queued entity's data");
+        ++matches;
+    }
+    require(matches == 1, "expected one mixed match before cleanup");
+    world.update();
+    require(!world.hasComponent<motor::CName>(id) && !world.hasComponent<CCurrency>(id),
+            "cleanup left engine or Game data behind");
 }
 
 void testPoolAddAndGet()
@@ -428,7 +450,7 @@ void testColliderJsonParsesMultipleShapes()
            {"debugColor", {{"r", 0}, {"g", 0}, {"b", 255}, {"a", 255}}},
            {"isTrigger", true}}}}};
 
-    CCollider collider(colliderJson);
+    CCollider collider = colliderFromJson(colliderJson);
 
     require(collider.shapes.size() == 2,
             "collider json did not create both shapes");
@@ -769,6 +791,7 @@ void testEntityInspectorFindsOverlappingNonStaticColliders()
 }
 
 constexpr std::array Tests = {
+    TestSupport::TestCase{"mixed_component_cleanup", testMixedComponentCleanup},
     TestSupport::TestCase{"pool_add_and_get", testPoolAddAndGet},
     TestSupport::TestCase{"pool_replace_existing", testPoolReplaceExisting},
     TestSupport::TestCase{"pool_entity_zero_component_removal",
