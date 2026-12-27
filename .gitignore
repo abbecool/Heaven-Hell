@@ -6,6 +6,7 @@ build/*
 build-vs/*
 dist/
 .vs/
+__pycache__
 
 # Ignore everything in run/
 run/**
