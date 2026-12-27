@@ -5,11 +5,11 @@
 #include "render/RenderTypes.hpp"
 #include "render/RenderBackend.hpp"
 #include "render/RenderDriver.hpp"
+#include "motor/SceneManager.hpp"
 
 #include <chrono>
 #include <ctime>
 #include <memory>
-#include <map>
 
 using seconds = std::chrono::seconds;
 using milliseconds = std::chrono::milliseconds;
@@ -18,7 +18,6 @@ using steady_clock = std::chrono::steady_clock;
 
 class Scene;
 class SDLPlatform;
-typedef std::map<std::string, std::shared_ptr<Scene>> SceneMap;
 class Game
 {
 protected:
@@ -30,9 +29,8 @@ protected:
     std::unique_ptr<SDLPlatform> m_platform;
     std::unique_ptr<RenderBackend> m_renderBackend;
     RenderDriver m_renderDriver = RenderDriver::OpenGL;
-    SceneMap m_sceneMap;
+    motor::SceneManager<Scene> m_sceneManager;
     Assets m_assets;
-    std::string m_currentScene;
     bool m_running = true;
     bool m_renderFPS = true;
 
@@ -72,7 +70,7 @@ public:
     Assets& assets();
     void playAudio(const std::string& name);
     PixelImage loadImagePixels(const std::string& path) const;
-    SceneMap& sceneMap();
+    motor::SceneManager<Scene>& sceneManager();
     int getVirtualWidth();
     int getVirtualHeight();
     int getWidth();

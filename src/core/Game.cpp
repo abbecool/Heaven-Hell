@@ -6,6 +6,7 @@
 #include <exception>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 
 #include "Game.hpp"
 #include "assets/Assets.hpp"
@@ -103,21 +104,13 @@ int Game::displayScale(bool fullscreen) const
 
 std::shared_ptr<Scene> Game::currentScene()
 {
-    return m_sceneMap[m_currentScene];
+    return m_sceneManager.currentScene();
 }
 
 void Game::changeScene(const std::string& sceneName,
                        std::shared_ptr<Scene> scene, bool endCurrentScene)
 {
-    if (endCurrentScene)
-    {
-        m_sceneMap.erase(m_currentScene);
-    }
-    m_currentScene = sceneName;
-    if (m_sceneMap.find(sceneName) == m_sceneMap.end())
-    {
-        m_sceneMap[sceneName] = scene;
-    }
+    m_sceneManager.changeScene(sceneName, std::move(scene), endCurrentScene);
 }
 
 bool Game::isRunning()
@@ -190,7 +183,7 @@ void Game::quit()
 
 void Game::update()
 {
-    if (m_currentScene == "PLAY")
+    if (m_sceneManager.currentName() == "PLAY")
     {
         currentScene()->update();
         return;
@@ -198,17 +191,17 @@ void Game::update()
 
     // Pause is the only overlay that intentionally keeps the play scene alive
     // beneath it. Tools such as Scene_Editor must never advance gameplay.
-    if (m_currentScene == "SETTINGS" &&
-        m_sceneMap.find("PLAY") != m_sceneMap.end())
+    if (m_sceneManager.currentName() == "SETTINGS" &&
+        m_sceneManager.contains("PLAY"))
     {
-        m_sceneMap["PLAY"]->update();
+        m_sceneManager.get("PLAY")->update();
     }
     currentScene()->update();
 }
 
-SceneMap& Game::sceneMap()
+motor::SceneManager<Scene>& Game::sceneManager()
 {
-    return m_sceneMap;
+    return m_sceneManager;
 }
 
 RenderBackend& Game::render()

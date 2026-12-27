@@ -111,11 +111,10 @@ void Scene_Pause::sDoAction(const Action& action)
                 }
                 if (name == "CONTINUE")
                 {
-                    if (m_game->sceneMap().find("PLAY") !=
-                        m_game->sceneMap().end())
+                    if (m_game->sceneManager().contains("PLAY"))
                     {
                         auto playScene = std::dynamic_pointer_cast<Scene_Play>(
-                            m_game->sceneMap().at("PLAY"));
+                            m_game->sceneManager().get("PLAY"));
                         playScene->setPaused(false);
                     }
                     m_game->changeScene("PLAY", nullptr, true);
@@ -125,10 +124,9 @@ void Scene_Pause::sDoAction(const Action& action)
                     m_game->changeScene("MAIN_MENU",
                                         std::make_shared<Scene_Menu>(m_game),
                                         true);
-                    if (m_game->sceneMap().find("PLAY") !=
-                        m_game->sceneMap().end())
+                    if (m_game->sceneManager().contains("PLAY"))
                     {
-                        m_game->sceneMap().erase("PLAY");
+                        m_game->sceneManager().erase("PLAY");
                     }
                 }
             }
@@ -144,10 +142,10 @@ void Scene_Pause::sDoAction(const Action& action)
         else if (action.name() == "ESC")
         {
             m_game->changeScene("PLAY", nullptr, true);
-            if (m_game->sceneMap().find("PLAY") != m_game->sceneMap().end())
+            if (m_game->sceneManager().contains("PLAY"))
             {
                 auto playScene = std::dynamic_pointer_cast<Scene_Play>(
-                    m_game->sceneMap().at("PLAY"));
+                    m_game->sceneManager().get("PLAY"));
                 playScene->setPaused(false);
             }
         }
