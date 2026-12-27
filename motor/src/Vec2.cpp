@@ -1,4 +1,4 @@
-#include "Vec2.hpp"
+#include "motor/Vec2.hpp"
 #include <cmath>
 
 namespace motor

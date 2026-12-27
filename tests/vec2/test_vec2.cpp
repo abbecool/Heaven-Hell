@@ -1,6 +1,6 @@
 // CTest invokes this runner once per named Vec2 operation.
 #include "TestSupport.hpp"
-#include "physics/Vec2.hpp"
+#include "motor/Vec2.hpp"
 
 #include <array>
 #include <cmath>
@@ -12,6 +12,8 @@ namespace
 {
 
 using TestSupport::require;
+using motor::Vec2;
+using motor::json;
 
 bool nearlyEqual(float lhs, float rhs, float epsilon = 0.0001f)
 {

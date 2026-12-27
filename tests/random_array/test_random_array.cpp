@@ -1,5 +1,5 @@
 #include "TestSupport.hpp"
-#include "physics/RandomArray.hpp"
+#include "motor/RandomArray.hpp"
 
 #include <array>
 
@@ -7,6 +7,7 @@ namespace
 {
 
 using TestSupport::require;
+using motor::generateRandomArray;
 
 void testDeterministicSeed()
 {
