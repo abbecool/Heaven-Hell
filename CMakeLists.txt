@@ -38,6 +38,7 @@ function(heavenhell_target_defaults target)
 endfunction()
 
 set(MOTOR_BUILD_WINDOW ${HEAVENHELL_BUILD_GAME})
+set(MOTOR_BUILD_AUDIO ${HEAVENHELL_BUILD_GAME})
 add_subdirectory(motor)
 heavenhell_target_defaults(motor)
 

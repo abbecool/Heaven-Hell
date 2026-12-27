@@ -7,8 +7,8 @@
 namespace motor
 {
 class RenderBackend;
+class Audio;
 }
-class SDLPlatform;
 
 class Assets
 {
@@ -25,5 +25,5 @@ public:
 
     void loadFromFile(const std::string& pathImages,
                       motor::RenderBackend& renderBackend,
-                      SDLPlatform& platform);
+                      motor::Audio& audio);
 };

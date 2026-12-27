@@ -1,6 +1,7 @@
 #include "Assets.hpp"
-#include "core/SDLPlatform.hpp"
 #include "render/RenderBackend.hpp"
+
+#include <motor/Audio.hpp>
 
 #include <fstream>
 #include <string>
@@ -110,7 +111,7 @@ const SpriteDefinition& Assets::getSprite(const std::string& name) const
 
 void Assets::loadFromFile(const std::string& pathAssets,
                           motor::RenderBackend& renderBackend,
-                          SDLPlatform& platform)
+                          motor::Audio& audio)
 {
     json j = loadJsonFile(pathAssets);
     for (const auto& font : j["fonts"])
@@ -148,16 +149,16 @@ void Assets::loadFromFile(const std::string& pathAssets,
             addSprite(sprite.name(), sprite);
         }
     }
-    for (const auto& audio : j["audio"])
+    for (const auto& audioEntry : j["audio"])
     {
-        std::string name = audio["name"];
-        std::string path = audio["path"];
-        platform.loadAudio(name, path);
+        std::string name = audioEntry["name"];
+        std::string path = audioEntry["path"];
+        audio.loadAudio(name, "assets/audio/" + path);
     }
     for (const auto& music : j["music"])
     {
         std::string name = music["name"];
         std::string path = music["path"];
-        platform.loadMusic(name, path);
+        audio.loadMusic(name, "assets/music/" + path);
     }
 }

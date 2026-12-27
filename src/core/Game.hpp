@@ -6,6 +6,7 @@
 #include "motor/RenderBackend.hpp"
 #include "motor/RenderDriver.hpp"
 
+#include <motor/Audio.hpp>
 #include <chrono>
 #include <ctime>
 #include <memory>
@@ -28,6 +29,7 @@ protected:
     int m_height = VIRTUAL_HEIGHT;
 
     std::unique_ptr<SDLPlatform> m_platform;
+    motor::Audio m_audio;
     std::unique_ptr<motor::RenderBackend> m_renderBackend;
     motor::RenderDriver m_renderDriver = motor::RenderDriver::OpenGL;
     SceneMap m_sceneMap;
@@ -71,6 +73,7 @@ public:
     motor::RenderBackend& render();
     Assets& assets();
     void playAudio(const std::string& name);
+    void playMusic(const std::string& name, int loops = -1);
     PixelImage loadImagePixels(const std::string& path) const;
     SceneMap& sceneMap();
     int getVirtualWidth();
