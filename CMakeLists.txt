@@ -37,6 +37,7 @@ function(heavenhell_target_defaults target)
     endif()
 endfunction()
 
+set(MOTOR_BUILD_WINDOW ${HEAVENHELL_BUILD_GAME})
 add_subdirectory(motor)
 heavenhell_target_defaults(motor)
 

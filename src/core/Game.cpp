@@ -73,7 +73,7 @@ void Game::updateResolution(int scale)
     setScale(scale);
     setWidth(width);
     setHeight(height);
-    m_platform->setWindowSize(width, height);
+    m_platform->display().setWindowSize(width, height);
     m_renderBackend->onWindowResized(width, height);
     m_fpsRect = {static_cast<float>(width - 100),
                  static_cast<float>(height - 20), 100.0f, 20.0f};
@@ -81,14 +81,14 @@ void Game::updateResolution(int scale)
 
 void Game::ToggleFullscreen()
 {
-    if (m_platform->isFullscreen())
+    if (m_platform->display().isFullscreen())
     {
-        m_platform->setFullscreen(false);
+        m_platform->display().setFullscreen(false);
         updateResolution(displayScale(false));
     }
     else
     {
-        m_platform->setFullscreen(true);
+        m_platform->display().setFullscreen(true);
         updateResolution(displayScale(true));
     }
 }
@@ -96,7 +96,7 @@ void Game::ToggleFullscreen()
 int Game::displayScale(bool fullscreen) const
 {
     const int displayHeight =
-        m_platform->currentDisplaySize(VIRTUAL_WIDTH, VIRTUAL_HEIGHT).h;
+        m_platform->display().currentDisplaySize(VIRTUAL_WIDTH, VIRTUAL_HEIGHT).h;
     const int scale = displayHeight / VIRTUAL_HEIGHT;
     return std::max(1, fullscreen ? scale : scale - 1);
 }
@@ -248,7 +248,33 @@ void Game::setHeight(int height)
 
 void Game::sUserInput()
 {
-    m_platform->pollEvents(*this);
+    currentScene()->updateMouseScroll(0);
+    while (auto event = m_platform->display().pollEvent())
+    {
+        using Type = motor::InputEvent::Type;
+        if (event->type == Type::Quit)
+        {
+            quit();
+            continue;
+        }
+        auto scene = currentScene();
+        if (event->type == Type::PointerMove)
+        {
+            scene->updateMousePosition(Vec2{event->x, event->y} / getScale());
+            continue;
+        }
+        if (event->type == Type::Wheel)
+        {
+            scene->updateMouseScroll(event->scroll);
+        }
+        const auto& actions = scene->getActionMap();
+        if (auto it = actions.find(event->code); it != actions.end())
+        {
+            const char* phase = event->type == Type::Press ? "START" :
+                                event->type == Type::Release ? "END" : "";
+            scene->doAction(Action(it->second, phase));
+        }
+    }
 }
 
 Assets& Game::assets()
