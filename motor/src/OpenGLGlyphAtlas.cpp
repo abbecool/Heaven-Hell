@@ -1,4 +1,4 @@
-#include "render/opengl/OpenGLGlyphAtlas.hpp"
+#include "motor/detail/OpenGLGlyphAtlas.hpp"
 
 #include <glad/glad.h>
 
@@ -8,6 +8,9 @@
 #include <cstring>
 #include <stdexcept>
 #include <vector>
+
+namespace motor
+{
 
 namespace
 {
@@ -259,3 +262,5 @@ const OpenGLGlyphInfo* OpenGLGlyphAtlas::glyphFor(char character) const
     }
     return &it->second;
 }
+
+} // namespace motor

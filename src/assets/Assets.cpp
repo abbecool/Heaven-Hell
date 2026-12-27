@@ -37,7 +37,7 @@ json loadJsonFile(const std::string& path)
     return data;
 }
 
-void loadTextures(const json& data, RenderBackend& renderBackend)
+void loadTextures(const json& data, motor::RenderBackend& renderBackend)
 {
     if (!data.contains("textures"))
     {
@@ -53,7 +53,7 @@ void loadTextures(const json& data, RenderBackend& renderBackend)
 }
 
 SpriteDefinition spriteDefinitionFromJson(const json& spriteJSON,
-                                          RenderBackend& renderBackend)
+                                          motor::RenderBackend& renderBackend)
 {
     const std::string name = spriteJSON["name"];
     const int frames = spriteJSON["frames"];
@@ -109,7 +109,8 @@ const SpriteDefinition& Assets::getSprite(const std::string& name) const
 }
 
 void Assets::loadFromFile(const std::string& pathAssets,
-                          RenderBackend& renderBackend, SDLPlatform& platform)
+                          motor::RenderBackend& renderBackend,
+                          SDLPlatform& platform)
 {
     json j = loadJsonFile(pathAssets);
     for (const auto& font : j["fonts"])

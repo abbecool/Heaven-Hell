@@ -1,6 +1,6 @@
 #pragma once
 
-#include "render/RenderBackend.hpp"
+#include "motor/RenderBackend.hpp"
 
 #include <map>
 #include <string>
@@ -9,6 +9,9 @@ struct SDL_Texture;
 struct SDL_Window;
 struct SDL_Renderer;
 struct TTF_Font;
+
+namespace motor
+{
 
 class SDLRenderBackend : public RenderBackend
 {
@@ -43,3 +46,5 @@ public:
     void drawText(const TextDrawCommand& command) override;
     void drawWorldText(const WorldTextDrawCommand& command) override;
 };
+
+} // namespace motor

@@ -1,9 +1,12 @@
 #pragma once
 
-#include "render/RenderTypes.hpp"
+#include "motor/RenderTypes.hpp"
 
 #include <array>
 #include <vector>
+
+namespace motor
+{
 
 enum class OpenGLRenderSpace
 {
@@ -63,3 +66,5 @@ public:
                           Color color, OpenGLRenderSpace renderSpace,
                           float whiteTint = 0.0f);
 };
+
+} // namespace motor

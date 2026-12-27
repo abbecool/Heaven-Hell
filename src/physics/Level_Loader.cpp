@@ -479,7 +479,7 @@ EntityID LevelLoader::loadChunk(Vec2 chunk)
     return chunkID;
 }
 
-void LevelLoader::renderChunkGrid(RenderBackend& renderer) const
+void LevelLoader::renderChunkGrid(motor::RenderBackend& renderer) const
 {
     constexpr Color chunkGridColor{0, 255, 0, 255};
 

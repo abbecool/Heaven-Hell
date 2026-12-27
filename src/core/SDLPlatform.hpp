@@ -1,7 +1,7 @@
 #pragma once
 
 #include "render/RenderTypes.hpp"
-#include "render/RenderDriver.hpp"
+#include "motor/RenderDriver.hpp"
 
 #include <motor/Window.hpp>
 #include <map>
@@ -23,7 +23,8 @@ class SDLPlatform
 
 public:
     SDLPlatform(const char* title, int width, int height,
-                RenderDriver renderDriver = RenderDriver::SDLRenderer);
+                motor::RenderDriver renderDriver =
+                    motor::RenderDriver::SDLRenderer);
     ~SDLPlatform();
 
     SDL_Window* window();

@@ -64,10 +64,6 @@ if (HEAVENHELL_BUILD_GAME)
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/run/Release")
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/run/Debug")
 
-    set_source_files_properties(src/external/glad/src/glad.c PROPERTIES LANGUAGE CXX)
-    add_library(glad STATIC src/external/glad/src/glad.c)
-    target_include_directories(glad PUBLIC src/external/glad/include)
-
     add_library(heavenhell_runtime STATIC
         src/assets/Assets.cpp
         src/core/Action.cpp
@@ -77,10 +73,6 @@ if (HEAVENHELL_BUILD_GAME)
         src/physics/CollisionManager.cpp
         src/physics/Level_Loader.cpp
         src/physics/damageTypes.cpp
-        src/render/opengl/OpenGLGlyphAtlas.cpp
-        src/render/opengl/OpenGLRenderBackend.cpp
-        src/render/opengl/OpenGLSpriteBatch.cpp
-        src/render/sdl/SDLRenderBackend.cpp
         src/scenes/Scene.cpp
         src/scenes/Scene_Editor.cpp
         src/scenes/Scene_Finish.cpp
@@ -102,7 +94,6 @@ if (HEAVENHELL_BUILD_GAME)
             SDL3_image::SDL3_image
             SDL3_mixer::SDL3_mixer
             SDL3_ttf::SDL3_ttf
-            glad
     )
     heavenhell_target_defaults(heavenhell_runtime)
 

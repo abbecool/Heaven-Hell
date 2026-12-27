@@ -9,8 +9,9 @@
 #include <stdexcept>
 
 SDLPlatform::SDLPlatform(const char* title, int width, int height,
-                         RenderDriver renderDriver)
-    : m_window(title, width, height, renderDriver == RenderDriver::OpenGL
+                         motor::RenderDriver renderDriver)
+    : m_window(title, width, height,
+               renderDriver == motor::RenderDriver::OpenGL
                                         ? motor::Window::Graphics::OpenGL
                                         : motor::Window::Graphics::Default)
 {
