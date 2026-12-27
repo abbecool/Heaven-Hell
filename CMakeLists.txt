@@ -43,7 +43,6 @@ heavenhell_target_defaults(motor)
 
 add_library(heavenhell_core STATIC
     src/debug/EntityInspector.cpp
-    src/physics/Quadtree.cpp
     src/story/StoryManager.cpp
     src/story/GameSave.cpp
     src/world/EntityCatalog.cpp
@@ -77,7 +76,6 @@ if (HEAVENHELL_BUILD_GAME)
         src/physics/Camera.cpp
         src/physics/CollisionManager.cpp
         src/physics/Level_Loader.cpp
-        src/physics/Physics.cpp
         src/physics/damageTypes.cpp
         src/render/opengl/OpenGLGlyphAtlas.cpp
         src/render/opengl/OpenGLRenderBackend.cpp

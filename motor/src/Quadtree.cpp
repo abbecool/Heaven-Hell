@@ -1,5 +1,8 @@
-#include "Quadtree.hpp"
+#include "motor/Quadtree.hpp"
+#include <iostream>
 
+namespace motor
+{
 Quadtree::Quadtree(Vec2 pos, Vec2 size) : m_position(pos), m_size(size)
 {
     m_objects.reserve(m_capacity);
@@ -86,28 +89,6 @@ void Quadtree::printTree(const std::string& prefix, const std::string& branch)
     }
 }
 
-void Quadtree::renderBoundary(RenderBackend& renderer, Color color)
-{
-    if (m_divided)
-    {
-        m_northWest->renderBoundary(renderer, color);
-        m_northEast->renderBoundary(renderer, color);
-        m_southWest->renderBoundary(renderer, color);
-        m_southEast->renderBoundary(renderer, color);
-    }
-    else
-    {
-        float x = m_position.x;
-        float y = m_position.y;
-        float width = m_size.x;
-        float height = m_size.y;
-        RectF collisionRect{x - width / 2, y - height / 2, width, height};
-
-        renderer.drawWorldRect(collisionRect, color);
-        // render the number of objects in the quadtree
-    }
-}
-
 int Quadtree::countLeafs(int count)
 {
     if (m_divided)
@@ -162,3 +143,4 @@ std::vector<std::shared_ptr<Quadtree>> Quadtree::createQuadtreeVector()
 
     return quadtreeVector;
 }
+} // namespace motor

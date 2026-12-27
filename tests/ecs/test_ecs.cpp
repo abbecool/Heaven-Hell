@@ -1,7 +1,8 @@
 #include "TestSupport.hpp"
 #include "debug/EntityInspector.hpp"
 #include "ecs/ECS.hpp"
-#include "physics/Quadtree.hpp"
+#include "motor/Collisions.hpp"
+using motor::Quadtree;
 
 #include <array>
 #include <algorithm>
@@ -542,6 +543,40 @@ void testRenderLayerJsonParsing()
     require(threw, "unknown render layer name should throw");
 }
 
+void testTriggerChangesLaterSolidResolution()
+{
+    ECS world;
+    const auto actor = world.addEntity();
+    const auto wall = world.addEntity();
+    world.addComponent<CTransform>(actor, Vec2{0, 0});
+    world.addComponent<CTransform>(wall, Vec2{6, 0});
+    const Vec2 size{10, 10};
+    auto& shapes = world.addComponent<CCollider>(actor).shapes;
+    shapes.emplace_back(size, PLAYER_LAYER, OBSTACLE_LAYER, true);
+    shapes.emplace_back(size, PLAYER_LAYER, OBSTACLE_LAYER, true);
+    shapes.emplace_back(size, PLAYER_LAYER, OBSTACLE_LAYER);
+    world.addComponent<CCollider>(wall, size, OBSTACLE_LAYER, EMPTY_MASK);
+
+    motor::Collisions collisions(world);
+    collisions.setWorldBounds({0, 0}, {128, 128});
+    std::string order;
+    collisions.step([&](const motor::Contact& contact)
+    {
+        if (contact.trigger)
+        {
+            order += 'T';
+            world.addComponent<CPhysicsBody>(actor);
+        }
+        else
+        {
+            order += 'S';
+            require(world.getComponent<CTransform>(actor).pos.x == -4,
+                    "solid did not resolve using the newly added body");
+        }
+    });
+    require(order == "TS", "expected one trigger then one solid");
+}
+
 void testQuadtreeStoresColliderProxyIndices()
 {
     Quadtree tree({0, 0}, {256, 256});
@@ -827,6 +862,8 @@ constexpr std::array Tests = {
         testStaticMarkerParticipatesInColliderTransformView},
     TestSupport::TestCase{"render_layer_json_parsing",
                           testRenderLayerJsonParsing},
+    TestSupport::TestCase{"trigger_changes_later_solid_resolution",
+                          testTriggerChangesLaterSolidResolution},
     TestSupport::TestCase{"quadtree_stores_collider_proxy_indices",
                           testQuadtreeStoresColliderProxyIndices},
     TestSupport::TestCase{

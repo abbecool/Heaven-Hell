@@ -1,4 +1,7 @@
 add_library(motor STATIC
+    src/Collisions.cpp
+    src/Physics.cpp
+    src/Quadtree.cpp
     src/RandomArray.cpp
     src/SpriteDefinition.cpp
     src/Vec2.cpp
