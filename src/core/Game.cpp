@@ -191,10 +191,12 @@ void Game::update()
 
     // Pause is the only overlay that intentionally keeps the play scene alive
     // beneath it. Tools such as Scene_Editor must never advance gameplay.
-    if (m_sceneManager.currentName() == "SETTINGS" &&
-        m_sceneManager.contains("PLAY"))
+    if (m_sceneManager.currentName() == "SETTINGS")
     {
-        m_sceneManager.get("PLAY")->update();
+        if (auto playScene = m_sceneManager.get("PLAY"))
+        {
+            playScene->update();
+        }
     }
     currentScene()->update();
 }

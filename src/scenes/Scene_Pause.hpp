@@ -18,6 +18,7 @@ protected:
     void sAnimation();
     void sRender();
     void sDragButton();
+    void resumePlayScene();
 
     void saveLayout(const std::string& path);
     void loadLayout(const std::string& path);
