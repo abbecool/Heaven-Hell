@@ -10,21 +10,21 @@
 #include "Game.hpp"
 #include "assets/Assets.hpp"
 #include "core/SDLPlatform.hpp"
-#include "render/opengl/OpenGLRenderBackend.hpp"
-#include "render/sdl/SDLRenderBackend.hpp"
+#include "motor/OpenGLRenderBackend.hpp"
+#include "motor/SDLRenderBackend.hpp"
 #include "scenes/Scene_Menu.hpp"
 
 namespace
 {
-std::unique_ptr<RenderBackend> createRenderBackend(RenderDriver driver,
-                                                   SDLPlatform& platform)
+std::unique_ptr<motor::RenderBackend>
+createRenderBackend(motor::RenderDriver driver, SDLPlatform& platform)
 {
     switch (driver)
     {
-    case RenderDriver::SDLRenderer:
-        return std::make_unique<SDLRenderBackend>(platform.window());
-    case RenderDriver::OpenGL:
-        return std::make_unique<OpenGLRenderBackend>(platform.window());
+    case motor::RenderDriver::SDLRenderer:
+        return std::make_unique<motor::SDLRenderBackend>(platform.window());
+    case motor::RenderDriver::OpenGL:
+        return std::make_unique<motor::OpenGLRenderBackend>(platform.window());
     }
     throw std::runtime_error("Unknown render driver.");
 }
@@ -211,7 +211,7 @@ SceneMap& Game::sceneMap()
     return m_sceneMap;
 }
 
-RenderBackend& Game::render()
+motor::RenderBackend& Game::render()
 {
     return *m_renderBackend;
 }

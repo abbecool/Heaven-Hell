@@ -3,8 +3,8 @@
 #include "ecs/ECS.hpp"
 #include "assets/Assets.hpp"
 #include "render/RenderTypes.hpp"
-#include "render/RenderBackend.hpp"
-#include "render/RenderDriver.hpp"
+#include "motor/RenderBackend.hpp"
+#include "motor/RenderDriver.hpp"
 
 #include <chrono>
 #include <ctime>
@@ -28,8 +28,8 @@ protected:
     int m_height = VIRTUAL_HEIGHT;
 
     std::unique_ptr<SDLPlatform> m_platform;
-    std::unique_ptr<RenderBackend> m_renderBackend;
-    RenderDriver m_renderDriver = RenderDriver::OpenGL;
+    std::unique_ptr<motor::RenderBackend> m_renderBackend;
+    motor::RenderDriver m_renderDriver = motor::RenderDriver::OpenGL;
     SceneMap m_sceneMap;
     Assets m_assets;
     std::string m_currentScene;
@@ -68,7 +68,7 @@ public:
     void run();
     bool isRunning();
     int framerate();
-    RenderBackend& render();
+    motor::RenderBackend& render();
     Assets& assets();
     void playAudio(const std::string& name);
     PixelImage loadImagePixels(const std::string& path) const;

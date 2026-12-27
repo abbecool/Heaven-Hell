@@ -1,11 +1,14 @@
 #pragma once
 
-#include "render/RenderTypes.hpp"
+#include "motor/RenderTypes.hpp"
 
 #include <map>
 #include <string>
 
 struct TTF_Font;
+
+namespace motor
+{
 
 struct OpenGLGlyphInfo
 {
@@ -42,3 +45,5 @@ public:
     int height() const;
     const OpenGLGlyphInfo* glyphFor(char character) const;
 };
+
+} // namespace motor

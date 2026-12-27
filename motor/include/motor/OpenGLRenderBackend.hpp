@@ -1,8 +1,8 @@
 #pragma once
 
-#include "render/RenderBackend.hpp"
-#include "render/opengl/OpenGLGlyphAtlas.hpp"
-#include "render/opengl/OpenGLSpriteBatch.hpp"
+#include "motor/RenderBackend.hpp"
+#include "motor/detail/OpenGLGlyphAtlas.hpp"
+#include "motor/detail/OpenGLSpriteBatch.hpp"
 
 #include <map>
 #include <string>
@@ -11,6 +11,9 @@ struct SDL_GLContextState;
 using SDL_GLContext = SDL_GLContextState*;
 struct SDL_Window;
 struct TTF_Font;
+
+namespace motor
+{
 
 class OpenGLRenderBackend : public RenderBackend
 {
@@ -73,3 +76,5 @@ public:
                                   float centerXRatio,
                                   float centerYRatio) override;
 };
+
+} // namespace motor

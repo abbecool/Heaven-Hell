@@ -4,7 +4,10 @@
 #include <string>
 #include "SpriteDefinition.hpp"
 
+namespace motor
+{
 class RenderBackend;
+}
 class SDLPlatform;
 
 class Assets
@@ -21,5 +24,6 @@ public:
     void shutdown();
 
     void loadFromFile(const std::string& pathImages,
-                      RenderBackend& renderBackend, SDLPlatform& platform);
+                      motor::RenderBackend& renderBackend,
+                      SDLPlatform& platform);
 };

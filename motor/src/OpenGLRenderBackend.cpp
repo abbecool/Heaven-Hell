@@ -1,4 +1,4 @@
-#include "render/opengl/OpenGLRenderBackend.hpp"
+#include "motor/OpenGLRenderBackend.hpp"
 
 #include <glad/glad.h>
 
@@ -10,6 +10,9 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+
+namespace motor
+{
 
 OpenGLRenderBackend::OpenGLRenderBackend(SDL_Window* window) : m_window(window)
 {
@@ -573,3 +576,5 @@ OpenGLRenderBackend::getFontAtlas(const std::string& name) const
         throw std::runtime_error("Font atlas not found: " + name);
     }
 }
+
+} // namespace motor

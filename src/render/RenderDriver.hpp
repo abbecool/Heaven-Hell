@@ -1,7 +1,5 @@
 #pragma once
 
-enum class RenderDriver
-{
-    SDLRenderer,
-    OpenGL
-};
+#include "motor/RenderDriver.hpp"
+
+using motor::RenderDriver;

@@ -1,10 +1,13 @@
-#include "render/opengl/OpenGLSpriteBatch.hpp"
+#include "motor/detail/OpenGLSpriteBatch.hpp"
 
 #include <glad/glad.h>
 
 #include <cstddef>
 #include <stdexcept>
 #include <string>
+
+namespace motor
+{
 
 namespace
 {
@@ -381,3 +384,5 @@ void OpenGLSpriteBatch::drawTexturedQuad(unsigned int textureId,
 
     m_batchCount++;
 }
+
+} // namespace motor

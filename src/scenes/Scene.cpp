@@ -1,4 +1,6 @@
 #include "scenes/Scene.hpp"
+#include "motor/Animation.hpp"
+#include "motor/Presentation.hpp"
 #include "scenes/TextBoxHelpers.hpp"
 #include "physics/Level_Loader.hpp"
 
@@ -214,28 +216,7 @@ RenderView Scene::worldRenderView()
 
 void Scene::updateAnimations()
 {
-    for (auto [e, animation, sprite] : m_ECS.View<CAnimation, CSprite>())
-    {
-        const size_t totalFrames =
-            animation.frameCount * animation.frameDuration;
-        const bool animationFinished =
-            animation.currentFrame + 1 >= totalFrames;
-
-        if (animationFinished)
-        {
-            if (!animation.repeat)
-            {
-                m_ECS.queueRemoveEntity(e);
-                continue;
-            }
-            animation.currentFrame = 0;
-        }
-        else
-        {
-            animation.currentFrame++;
-        }
-        sprite.src = animation.sourceRect();
-    }
+    motor::advanceAnimationPlayback(m_ECS);
 }
 
 void Scene::sRenderBasic()
@@ -260,42 +241,22 @@ void Scene::sRenderBasic()
 
 void Scene::renderTextures()
 {
-    auto& transformPool = m_ECS.getComponentPool<CTransform>();
-    auto& spritePool = m_ECS.getComponentPool<CSprite>();
+    std::vector<EntityID> orderedEntities;
     const auto& layers = m_rendererManager.getLayers();
     for (const auto& layer : layers)
     {
-        for (const auto& e : layer)
+        orderedEntities.insert(orderedEntities.end(), layer.begin(),
+                               layer.end());
+    }
+
+    motor::renderEcsPresentation(
+        m_ECS, m_game->render(), worldRenderView(), orderedEntities,
+        [this](EntityID entity)
         {
-            if (!transformPool.hasComponent(e) || !spritePool.hasComponent(e))
-            {
-                continue;
-            }
-            auto& transform = transformPool.getComponent(e);
-            auto& sprite = spritePool.getComponent(e);
-
-            const Vec2 destSize = sprite.size() * transform.scale;
-            RectF dst{transform.pos.x - destSize.x / 2,
-                      transform.pos.y - destSize.y / 2, destSize.x, destSize.y};
-            float whiteTint = 0.0f;
-            if (m_ECS.hasComponent<CDamageFlash>(e))
-            {
-                whiteTint = m_ECS.getComponent<CDamageFlash>(e).whiteTint();
-            }
-            drawWorldSprite(sprite, dst, transform.angle, whiteTint);
-        }
-    }
-
-    for (auto [e, dialog, transform] : m_ECS.constView<CText, CTransform>())
-    {
-        m_game->render().drawWorldText(
-            WorldTextDrawCommand{dialog.text,
-                                 dialog.font_name,
-                                 RectF{transform.pos.x - dialog.size.x / 2,
-                                       transform.pos.y - dialog.size.y / 2,
-                                       dialog.size.x, dialog.size.y},
-                                 {255, 255, 255, 255}});
-    }
+            return m_ECS.hasComponent<CDamageFlash>(entity)
+                       ? m_ECS.getComponent<CDamageFlash>(entity).whiteTint()
+                       : 0.0f;
+        });
 }
 
 void Scene::renderColliderShapes()

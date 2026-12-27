@@ -1,4 +1,4 @@
-#include "render/sdl/SDLRenderBackend.hpp"
+#include "motor/SDLRenderBackend.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
@@ -8,6 +8,9 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+
+namespace motor
+{
 
 namespace
 {
@@ -260,3 +263,5 @@ TTF_Font* SDLRenderBackend::getFont(const std::string& name) const
         throw std::runtime_error("Font not found: " + name);
     }
 }
+
+} // namespace motor

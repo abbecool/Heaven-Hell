@@ -1,5 +1,7 @@
 #include "TestSupport.hpp"
 #include "assets/SpriteDefinition.hpp"
+#include "motor/Components.hpp"
+#include "motor/Animation.hpp"
 
 #include <array>
 #include <cmath>
@@ -77,12 +79,65 @@ void testMinimumValues()
     requireRect(sprite.firstFrame(), 0.0f, 0.0f, 64.0f, 32.0f);
 }
 
+void testAnimationFrameSelectionAndTiming()
+{
+    const SpriteDefinition sprite{"walk", TextureHandle{"character_sheet"},
+                                  3, 2, 1, 4, TextureSize{128, 32}};
+    motor::CAnimation animation{sprite};
+    animation.currentCol = 1;
+
+    requireRect(animation.sourceRect(), 32.0f, 0.0f, 32.0f, 32.0f);
+    animation.currentFrame = 1;
+    requireRect(animation.sourceRect(), 32.0f, 0.0f, 32.0f, 32.0f);
+    animation.currentFrame = 2;
+    requireRect(animation.sourceRect(), 64.0f, 0.0f, 32.0f, 32.0f);
+    animation.currentFrame = 4;
+    requireRect(animation.sourceRect(), 96.0f, 0.0f, 32.0f, 32.0f);
+}
+
+void testAnimationPlaybackAdvancesAndRemovesFinishedEntity()
+{
+    motor::ECS<> ecs;
+    const auto repeatingEntity = ecs.addEntity();
+    const SpriteDefinition sprite{"walk", TextureHandle{"sheet"}, 2, 1, 1,
+                                  2, TextureSize{64, 32}};
+    ecs.addComponent<motor::CSprite>(repeatingEntity, sprite, 0);
+    ecs.addComponent<motor::CAnimation>(repeatingEntity, sprite, true);
+
+    motor::advanceAnimationPlayback(ecs);
+    require(ecs.getComponent<motor::CAnimation>(repeatingEntity).currentFrame ==
+                1,
+            "animation playback did not advance one tick");
+    requireRect(ecs.getComponent<motor::CSprite>(repeatingEntity).src, 32.0f,
+                0.0f, 32.0f, 32.0f);
+    motor::advanceAnimationPlayback(ecs);
+    require(ecs.getComponent<motor::CAnimation>(repeatingEntity).currentFrame ==
+                0,
+            "repeating animation did not restart");
+
+    const auto oneShotEntity = ecs.addEntity();
+    ecs.addComponent<motor::CSprite>(oneShotEntity, sprite, 0);
+    ecs.addComponent<motor::CAnimation>(oneShotEntity, sprite, false);
+    motor::advanceAnimationPlayback(ecs);
+    motor::advanceAnimationPlayback(ecs);
+    require(ecs.hasComponent<motor::CAnimation>(oneShotEntity),
+            "finished animation should remain queued until ECS cleanup");
+    ecs.update();
+    require(!ecs.hasComponent<motor::CAnimation>(oneShotEntity),
+            "finished one-shot animation was not removed during ECS cleanup");
+}
+
 constexpr std::array Tests = {
     TestSupport::TestCase{"texture_size_constructor",
                           testTextureSizeConstructor},
     TestSupport::TestCase{"source_region_constructor",
                           testSourceRegionConstructor},
-    TestSupport::TestCase{"minimum_values", testMinimumValues}};
+    TestSupport::TestCase{"minimum_values", testMinimumValues},
+    TestSupport::TestCase{"animation_frame_selection_and_timing",
+                          testAnimationFrameSelectionAndTiming},
+    TestSupport::TestCase{
+        "animation_playback_advances_and_removes_finished_entity",
+        testAnimationPlaybackAdvancesAndRemovesFinishedEntity}};
 
 } // namespace
 
