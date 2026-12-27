@@ -157,3 +157,17 @@ and NPC input is reset during movement after it has been consumed.
   the `sync_assets` target.
 - Keep generated build outputs, `run/`, and `dist/` out of source edits unless
   the user explicitly asks for packaging or release work.
+
+## Agent skills
+
+### Issue tracker
+
+Track issues and specs in GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five default triage labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Before exploring, read the single-context rules in `docs/agents/domain.md`.
