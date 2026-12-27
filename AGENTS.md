@@ -160,6 +160,20 @@ and NPC input is reset during movement after it has been consumed.
 
 ## Agent skills
 
+### OpenCode subagent routing
+
+- For `/implement-spec`, read each child ticket's `**Suggested agent:**`
+  from its GitHub body before dispatch. Use Task `subagent_type`
+  `implement-luna` for Luna and `implement-astra` for Astra, including retries.
+  Report the ticket-to-agent mapping before starting work. The parent spec
+  needs no assignment.
+- For `/code-review`, standalone or nested, always use fresh `review-astra`
+  tasks for both Standards and Spec when applicable. Review fixes are
+  implementation work; use the assigned implementer for a single ticket
+  or `implement-astra` for combined fixes across tickets.
+- If an assignment is missing, ambiguous or unknown, or the required agent
+  is unavailable, ask before proceeding. Never substitute `general`.
+
 ### Issue tracker
 
 Track issues and specs in GitHub Issues. See `docs/agents/issue-tracker.md`.

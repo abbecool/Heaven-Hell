@@ -1,0 +1,24 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "implement-luna": {
+      "mode": "subagent",
+      "description": "Implement a GitHub ticket marked Suggested agent: Luna.",
+      "model": "openai/gpt-6-luna",
+      "variant": "medium"
+    },
+    "implement-astra": {
+      "mode": "subagent",
+      "description": "Implement a GitHub ticket marked Suggested agent: Astra.",
+      "model": "openai/gpt-6.3-astra",
+      "variant": "low"
+    },
+    "review-astra": {
+      "mode": "subagent",
+      "description": "Run one code-review axis (Standards or Spec). Report findings without editing.",
+      "model": "openai/gpt-6.3-astra",
+      "variant": "low",
+      "permission": { "edit": "deny", "task": "deny" }
+    }
+  }
+}
