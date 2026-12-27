@@ -1,6 +1,9 @@
 #include "Vec2.hpp"
 #include <cmath>
 
+namespace motor
+{
+
 Vec2::Vec2() {}
 
 // Vec2::Vec2(int xin, int yin)
@@ -194,4 +197,5 @@ bool Vec2::isPositive()
 bool Vec2::isNegative()
 {
     return ((x < 0) & (y < 0));
+}
 }

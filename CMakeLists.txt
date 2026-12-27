@@ -37,12 +37,18 @@ function(heavenhell_target_defaults target)
     endif()
 endfunction()
 
+add_library(motor STATIC
+    src/physics/RandomArray.cpp
+    src/physics/Vec2.cpp
+)
+target_include_directories(motor PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(motor PRIVATE MOTOR_BUILDING_LIBRARY=1)
+heavenhell_target_defaults(motor)
+
 add_library(heavenhell_core STATIC
     src/assets/SpriteDefinition.cpp
     src/debug/EntityInspector.cpp
     src/physics/Quadtree.cpp
-    src/physics/RandomArray.cpp
-    src/physics/Vec2.cpp
     src/story/StoryManager.cpp
     src/story/GameSave.cpp
     src/world/EntityCatalog.cpp
@@ -52,6 +58,7 @@ target_include_directories(heavenhell_core PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_compile_definitions(heavenhell_core PUBLIC
     HEAVENHELL_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 )
+target_link_libraries(heavenhell_core PUBLIC motor)
 heavenhell_target_defaults(heavenhell_core)
 
 if (HEAVENHELL_BUILD_GAME)

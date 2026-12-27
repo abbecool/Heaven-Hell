@@ -4,6 +4,8 @@
 
 using json = nlohmann::json;
 
+namespace motor
+{
 class Vec2
 {
 public:
@@ -60,9 +62,15 @@ public:
     bool isPositive();
     bool isNegative();
 };
+}
 
+using motor::Vec2;
+
+namespace motor
+{
 inline void from_json(const nlohmann::json& j, Vec2& v)
 {
     v.x = j.at("x").get<float>();
     v.y = j.at("y").get<float>();
+}
 }
