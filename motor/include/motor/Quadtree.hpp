@@ -4,9 +4,11 @@
 #include <memory>
 #include <vector>
 
-#include "physics/Vec2.hpp"
-#include "render/RenderBackend.hpp"
+#include <string>
+#include "motor/Vec2.hpp"
 
+namespace motor
+{
 class Quadtree
 {
     struct ObjectBounds
@@ -106,7 +108,6 @@ public:
         return (x_overlap && y_overlap);
     }
 
-    void renderBoundary(RenderBackend& renderer, Color color);
     int countLeafs(int count);
     std::vector<size_t> getObjects() const;
     std::vector<std::shared_ptr<Quadtree>> createQuadtreeVector();
@@ -116,3 +117,4 @@ public:
         return m_divided;
     }
 };
+} // namespace motor

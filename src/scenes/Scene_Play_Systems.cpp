@@ -181,41 +181,15 @@ void Scene_Play::sMovement()
 
     for (auto [e, velocity, body] : m_ECS.View<CVelocity, CPhysicsBody>())
     {
-        const Vec2 acceleration = body.accumulatedForce / body.mass;
-
-        if (body.linearDamping > 0.0f)
-        {
-            const float decay = std::exp(-body.linearDamping * PHYSICS_DT);
-            velocity.vel = velocity.vel * decay +
-                           acceleration * ((1.0f - decay) / body.linearDamping);
-        }
-        else
-        {
-            velocity.vel += acceleration * PHYSICS_DT;
-        }
-
         float maxSpeed = body.maxSpeed;
         if (m_ECS.hasComponent<CInput>(e) && m_ECS.getComponent<CInput>(e).ctrl)
         {
             maxSpeed *= SPRINT_MULTIPLIER;
         }
-        if (velocity.vel.length() > maxSpeed)
-        {
-            velocity.vel = velocity.vel.norm(maxSpeed);
-        }
-        if (velocity.vel.length() < STOP_SPEED)
-        {
-            velocity.vel = {0, 0};
-        }
-
-        body.accumulatedForce = {0, 0};
+        motor::integrateBody(velocity, body, PHYSICS_DT, maxSpeed, STOP_SPEED);
     }
 
-    for (auto [e, transform, velocity] : m_ECS.View<CTransform, CVelocity>())
-    {
-        transform.prevPos = transform.pos;
-        transform.pos += velocity.vel * PHYSICS_DT;
-    }
+    motor::moveBodies(m_ECS, PHYSICS_DT);
 
     for (auto [e, parent, transform] :
          m_ECS.View<CParent, CTransform>(ecs::Exclude<CStatic>{}))
