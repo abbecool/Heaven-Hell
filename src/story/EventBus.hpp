@@ -8,7 +8,8 @@
 #include <unordered_map>
 #include <vector>
 
-using EntityID = uint32_t;
+#include "motor/EntityID.hpp"
+using motor::EntityID;
 
 enum class EventType
 {

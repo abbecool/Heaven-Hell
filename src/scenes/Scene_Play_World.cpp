@@ -539,7 +539,7 @@ EntityID Scene_Play::SpawnFromJSON(std::string name, Vec2 pos)
     }
     if (c.contains("CCollider"))
     {
-        m_ECS.addComponent<CCollider>(id, c["CCollider"]);
+        m_ECS.addComponent<CCollider>(id, colliderFromJson(c["CCollider"]));
     }
     if (c.contains("CState"))
     {

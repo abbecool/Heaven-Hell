@@ -9,7 +9,8 @@
 #include <memory>
 #include <vector>
 
-using EntityID = uint32_t;
+#include "motor/EntityID.hpp"
+using motor::EntityID;
 
 enum struct TileType
 {

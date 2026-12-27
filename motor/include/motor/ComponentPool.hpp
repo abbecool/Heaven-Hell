@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Components.hpp"
+#include "motor/EntityID.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -13,7 +13,8 @@
 #include <utility>
 #include <vector>
 
-using EntityID = uint32_t;
+namespace motor
+{
 static constexpr std::size_t INVALID_DENSE_INDEX =
     std::numeric_limits<std::size_t>::max();
 static constexpr std::size_t INITIAL_ENTITY_CAPACITY = 8192;
@@ -177,3 +178,4 @@ public:
         return typeid(T).name(); // or a custom string if you prefer
     }
 };
+} // namespace motor

@@ -41,7 +41,6 @@ add_subdirectory(motor)
 heavenhell_target_defaults(motor)
 
 add_library(heavenhell_core STATIC
-    src/assets/SpriteDefinition.cpp
     src/debug/EntityInspector.cpp
     src/physics/Quadtree.cpp
     src/story/StoryManager.cpp

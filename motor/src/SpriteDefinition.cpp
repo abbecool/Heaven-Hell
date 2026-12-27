@@ -1,7 +1,9 @@
-#include "SpriteDefinition.hpp"
+#include "motor/SpriteDefinition.hpp"
 
 #include <algorithm>
 
+namespace motor
+{
 SpriteDefinition::SpriteDefinition() {};
 
 SpriteDefinition::SpriteDefinition(const std::string& name,
@@ -83,3 +85,4 @@ RectF SpriteDefinition::firstFrame() const
 {
     return frameRect(0, 0);
 }
+} // namespace motor
