@@ -45,8 +45,9 @@ uint64_t hashCombine(uint64_t seed, uint64_t value)
     return seed ^ (value + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2));
 }
 
+} // namespace
 
-uint8_t layerIndex(CollisionMask layer)
+std::uint8_t layerIndex(CollisionMask layer)
 {
     const auto value = layer.to_ulong();
     if (value == 0)
@@ -56,7 +57,16 @@ uint8_t layerIndex(CollisionMask layer)
     return static_cast<uint8_t>(std::log2(static_cast<double>(value)));
 }
 
-} // namespace
+void Collisions::forEachLeafBounds(const std::function<void(Vec2, Vec2)>& visit) const
+{
+    if (m_quadRoot)
+    {
+        for (const auto& leaf : m_quadRoot->createQuadtreeVector())
+        {
+            visit(leaf->getPos(), leaf->getSize());
+        }
+    }
+}
 
 void resolveBodyCollision(ECS<Vec2>& world, EntityID entityA, EntityID entityB,
                           const Vec2& overlap)

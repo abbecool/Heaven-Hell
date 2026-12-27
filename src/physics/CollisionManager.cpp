@@ -55,15 +55,7 @@ void handleProjectileHit(Scene_Play* scene, Entity target, Entity projectile)
 
 } // namespace
 
-uint8_t CollisionManager::layerIndex(CollisionMask layer)
-{
-    const auto value = layer.to_ulong();
-    if (value == 0)
-    {
-        return 0;
-    }
-    return static_cast<uint8_t>(std::log2(static_cast<double>(value)));
-}
+using motor::layerIndex;
 
 void CollisionManager::registerSolidHandler(CollisionMask layerA,
                                             CollisionMask layerB,
@@ -189,18 +181,12 @@ void CollisionManager::doCollisions()
 
 void CollisionManager::renderQuadtree(RenderBackend& renderer)
 {
-    auto* tree = m_collisions.tree();
-    if (!tree)
+    m_collisions.forEachLeafBounds([&renderer](Vec2 center, Vec2 size)
     {
-        return;
-    }
-    for (const auto& leaf : tree->createQuadtreeVector())
-    {
-        const auto size = leaf->getSize();
-        const auto corner = leaf->getPos() - size / 2;
+        const auto corner = center - size / 2;
         renderer.drawWorldRect({corner.x, corner.y, size.x, size.y},
                                {255, 0, 0, 255});
-    }
+    });
 }
 
 void CollisionManager::handleDamageHitbox(Entity entityA, Entity entityB, Vec2)

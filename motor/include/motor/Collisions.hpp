@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <unordered_set>
@@ -11,6 +13,8 @@
 
 namespace motor
 {
+std::uint8_t layerIndex(CollisionMask layer);
+
 struct Contact
 {
     EntityID first, second;
@@ -27,7 +31,7 @@ void resolveBodyCollision(ECS<Vec2>& world, EntityID entityA, EntityID entityB,
 struct ColliderProxy
 {
     EntityID entity = 0;
-    size_t shapeIndex = 0;
+    std::size_t shapeIndex = 0;
     Vec2 center = {0, 0};
     Vec2 prevCenter = {0, 0};
     Vec2 size = {0, 0};
@@ -47,11 +51,11 @@ class Collisions
     Vec2 m_worldSize = {0, 0};
     std::vector<ColliderProxy> m_proxies;
     std::vector<ColliderProxy> m_staticProxies;
-    std::unordered_set<uint64_t> m_processedShapePairs;
-    std::unordered_set<uint64_t> m_processedTriggerPairs;
+    std::unordered_set<std::uint64_t> m_processedShapePairs;
+    std::unordered_set<std::uint64_t> m_processedTriggerPairs;
 
-    static uint64_t pairKey(size_t first, size_t second);
-    static uint64_t triggerPairKey(const ColliderProxy& first,
+    static std::uint64_t pairKey(std::size_t first, std::size_t second);
+    static std::uint64_t triggerPairKey(const ColliderProxy& first,
                                    const ColliderProxy& second);
     static bool layersMatch(const ColliderProxy& first,
                             const ColliderProxy& second);
@@ -59,7 +63,7 @@ class Collisions
                                const ColliderProxy& second);
 
     bool hasValidWorldBounds() const;
-    void insertColliderProxy(EntityID entityID, size_t shapeIndex,
+    void insertColliderProxy(EntityID entityID, std::size_t shapeIndex,
                              const ColliderShape& shape,
                              const CTransform& transform, bool isStatic,
                              std::vector<ColliderProxy>& proxies,
@@ -77,7 +81,7 @@ class Collisions
                           const ColliderProxy& second) const;
 
     void buildQuadtree();
-    void processQuadtreeLeaf(const std::vector<size_t>& proxyIndices,
+    void processQuadtreeLeaf(const std::vector<std::size_t>& proxyIndices,
                              const ContactHandler& respond);
 
 public:
@@ -87,10 +91,6 @@ public:
     // Respond immediately after each trigger or resolved solid. Later
     // resolutions see ECS changes, while shape bounds stay fixed for the step.
     void step(const ContactHandler& respond);
-    Quadtree* tree() { return m_quadRoot.get(); }
-    const std::vector<ColliderProxy>& proxies() const
-    {
-        return m_proxies;
-    }
+    void forEachLeafBounds(const std::function<void(Vec2, Vec2)>& visit) const;
 };
 } // namespace motor

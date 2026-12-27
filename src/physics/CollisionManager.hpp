@@ -27,7 +27,6 @@ private:
     motor::Collisions m_collisions;
     std::unordered_set<EntityID> m_entitiesInWater;
 
-    static uint8_t layerIndex(CollisionMask layer);
 
     void registerSolidHandler(CollisionMask layerA, CollisionMask layerB,
                               Handler handler);
