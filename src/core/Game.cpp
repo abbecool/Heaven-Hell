@@ -58,7 +58,7 @@ Game::Game(const std::string& pathImages)
         return;
     }
 
-    m_assets.loadFromFile(pathImages, *m_renderBackend, *m_platform);
+    m_assets.loadFromFile(pathImages, *m_renderBackend, m_audio);
 
     updateResolution(displayScale(false));
     changeScene("MENU", std::make_shared<Scene_Menu>(this));
@@ -284,7 +284,12 @@ Assets& Game::assets()
 
 void Game::playAudio(const std::string& name)
 {
-    m_platform->playAudio(name);
+    m_audio.playAudio(name);
+}
+
+void Game::playMusic(const std::string& name, int loops)
+{
+    m_audio.playMusic(name, loops);
 }
 
 PixelImage Game::loadImagePixels(const std::string& path) const

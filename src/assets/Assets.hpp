@@ -5,7 +5,10 @@
 #include "SpriteDefinition.hpp"
 
 class RenderBackend;
-class SDLPlatform;
+namespace motor
+{
+class Audio;
+}
 
 class Assets
 {
@@ -21,5 +24,5 @@ public:
     void shutdown();
 
     void loadFromFile(const std::string& pathImages,
-                      RenderBackend& renderBackend, SDLPlatform& platform);
+                      RenderBackend& renderBackend, motor::Audio& audio);
 };
