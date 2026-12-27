@@ -140,6 +140,7 @@ if (BUILD_TESTING)
 
     add_suite(vec2_tests tests/vec2/test_vec2.cpp motor)
     add_suite(random_array_tests tests/random_array/test_random_array.cpp motor)
+    add_suite(scene_manager_tests tests/scene_manager/test_scene_manager.cpp motor)
     add_suite(sprite_definition_tests tests/sprite_definition/test_sprite_definition.cpp heavenhell_core)
     add_suite(ecs_tests tests/ecs/test_ecs.cpp heavenhell_core)
     add_suite(render_view_tests tests/render/test_render_view.cpp heavenhell_core)
