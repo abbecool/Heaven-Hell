@@ -44,6 +44,61 @@ size_t countQuadtreeObjectOccurrences(Quadtree& tree, size_t objectIndex)
     return occurrences;
 }
 
+void testWorldOwnedPools()
+{
+    ECS first;
+    ECS second;
+    const auto a = first.addEntity();
+    const auto b = second.addEntity();
+    require(a == b, "expected matching entity IDs");
+
+    first.getComponentPool<TestComponent>().addComponent(a, TestComponent{7});
+    require(!second.getComponentPool<TestComponent>().hasComponent(b),
+            "mutable pool leaked into the second world");
+    require(first.hasComponent<TestComponent>(a),
+            "world cannot see its own pool mutation");
+
+    second.addComponent<TestComponent>(b, TestComponent{9});
+    first.queueRemoveComponent<TestComponent>(a);
+    second.update();
+    require(first.getComponent<TestComponent>(a).value == 7,
+            "another world drained the pending removal");
+    first.update();
+    require(!first.hasComponent<TestComponent>(a),
+            "owning world failed to remove the component");
+    require(second.getComponent<TestComponent>(b).value == 9,
+            "cleanup changed the other world's component");
+}
+
+void testAbsentRemoval()
+{
+    ECS world;
+    const auto id = world.addEntity();
+    const auto before = world.numberOfEntities();
+    world.removeComponent<TestComponent>(id);
+    world.queueRemoveComponent<TestComponent>(id);
+    require(!world.hasComponent<TestComponent>(id), "missing component found");
+    bool threw = false;
+    try
+    {
+        world.getComponent<TestComponent>(id);
+    }
+    catch (const std::out_of_range&)
+    {
+        threw = true;
+    }
+    require(threw, "missing component read should throw");
+    require(world.numberOfEntities() == before,
+            "missing reads or removals created a pool");
+
+    world.addComponent<TestComponent>(world.addEntity(), TestComponent{1});
+    world.queueRemoveComponent<TestComponent>(id);
+    world.addComponent<TestComponent>(id, TestComponent{3});
+    world.update();
+    require(world.getComponent<TestComponent>(id).value == 3,
+            "absent removal affected a later addition");
+}
+
 void testMixedComponentCleanup()
 {
     ECS world;
@@ -861,6 +916,8 @@ void testEntityInspectorFindsOverlappingNonStaticColliders()
 }
 
 constexpr std::array Tests = {
+    TestSupport::TestCase{"world_owned_pools", testWorldOwnedPools},
+    TestSupport::TestCase{"absent_removal", testAbsentRemoval},
     TestSupport::TestCase{"mixed_component_cleanup", testMixedComponentCleanup},
     TestSupport::TestCase{"pool_add_and_get", testPoolAddAndGet},
     TestSupport::TestCase{"pool_replace_existing", testPoolReplaceExisting},
