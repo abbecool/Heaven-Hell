@@ -8,20 +8,24 @@ and decides how its loop updates input, simulation and drawing.
 
 Use CMake 3.15 or newer and a C++20 compiler. The windowed example and the
 window and renderer parts of motor require SDL3 3.4.0 or newer, plus
-SDL3_image, SDL3_ttf and SDL3_mixer CMake packages. Audio-only builds require
-SDL3 and SDL3_mixer. On Windows, this repository uses the MSYS2 UCRT64
+SDL3_image and SDL3_ttf CMake packages. Audio builds require SDL3 and
+SDL3_mixer. The standalone example is enabled by default and requires both
+window and audio builds. On Windows, this repository uses the MSYS2 UCRT64
 packages listed in the top-level README.
 
 ## Build motor by itself
 
 From a clone of this repository, configure and build the `motor` directory:
 
-```sh
+```bash
 cmake -S motor -B build/motor -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/motor
-# Linux
 (cd build/motor && ctest --output-on-failure)
-# Windows PowerShell
+```
+
+```powershell
+cmake -S motor -B build/motor -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/motor
 Push-Location build/motor
 ctest --output-on-failure
 Pop-Location
@@ -34,24 +38,32 @@ sprite; hold WASD or the arrow keys to move it. Its source and sprite are in
 the example with the build directory as its working directory so its relative
 `assets/player.png` path resolves correctly:
 
-```sh
-# Linux
+```bash
 (cd build/motor && ./motor_minimal_game)
-# Windows MSYS2
-(cd build/motor && ./motor_minimal_game.exe)
+```
+
+```powershell
+Push-Location build/motor
+.\motor_minimal_game.exe
+Pop-Location
 ```
 
 For only the platform-independent library and test, SDL packages are not
 needed:
 
-```sh
+```bash
 cmake -S motor -B build/motor-core \
   -DMOTOR_BUILD_WINDOW=OFF -DMOTOR_BUILD_AUDIO=OFF \
   -DMOTOR_BUILD_EXAMPLE=OFF
 cmake --build build/motor-core
-# Linux
 (cd build/motor-core && ctest --output-on-failure)
-# Windows PowerShell
+```
+
+```powershell
+cmake -S motor -B build/motor-core `
+  -DMOTOR_BUILD_WINDOW=OFF -DMOTOR_BUILD_AUDIO=OFF `
+  -DMOTOR_BUILD_EXAMPLE=OFF
+cmake --build build/motor-core
 Push-Location build/motor-core
 ctest --output-on-failure
 Pop-Location
