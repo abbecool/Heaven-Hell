@@ -208,7 +208,23 @@ void Scene::drawWorldSprite(const SpriteDefinition& sprite, const RectF& src,
 
 RenderView Scene::worldRenderView()
 {
-    return m_camera.view(m_game->getScale(), {width(), height()});
+    return m_camera.view(renderScale(), {width(), height()});
+}
+
+motor::RenderBackend& Scene::renderBackend()
+{
+    return m_game->render();
+}
+
+int Scene::renderScale() const
+{
+    return m_game->getScale();
+}
+
+Vec2 Scene::renderViewportPixels() const
+{
+    return {static_cast<float>(m_game->getWidth()),
+            static_cast<float>(m_game->getHeight())};
 }
 
 void Scene::updateAnimations()
@@ -221,7 +237,7 @@ void Scene::sRenderBasic()
     const RenderView view = worldRenderView();
     if (!m_drawTextures)
     {
-        m_game->render().setWorldView(view);
+        renderBackend().setWorldView(view);
     }
 
     if (m_drawTextures)
@@ -251,7 +267,7 @@ void Scene::renderTextures(const RenderView& view)
     }
 
     motor::renderEcsPresentation(
-        m_ECS, m_game->render(), view, orderedEntities,
+        m_ECS, renderBackend(), view, orderedEntities,
         [this](EntityID entity)
         {
             return m_ECS.hasComponent<CDamageFlash>(entity)
@@ -271,7 +287,7 @@ void Scene::renderColliderShapes()
             RectF boxRect{center.x - shape.halfSize.x,
                           center.y - shape.halfSize.y, shape.size.x,
                           shape.size.y};
-            m_game->render().drawWorldRect(boxRect, shape.debugColor);
+            renderBackend().drawWorldRect(boxRect, shape.debugColor);
         }
     }
 }
@@ -290,9 +306,9 @@ void Scene::renderGrid(const RenderView& view)
 
     const Vec2 visibleWorldOrigin{view.cameraX - view.originX / view.scale,
                                   view.cameraY - view.originY / view.scale};
+    const Vec2 viewportPixels = renderViewportPixels();
     const Vec2 visibleWorldSize{
-        static_cast<float>(m_game->getWidth()) / view.scale,
-        static_cast<float>(m_game->getHeight()) / view.scale};
+        viewportPixels.x / view.scale, viewportPixels.y / view.scale};
     const int firstGridX =
         static_cast<int>(std::floor(visibleWorldOrigin.x / m_gridSize.x));
     const int firstGridY =
@@ -308,7 +324,7 @@ void Scene::renderGrid(const RenderView& view)
 
     constexpr Color gridColor{0, 255, 0, 190};
     constexpr Color coordinateColor{255, 255, 180, 255};
-    auto& renderer = m_game->render();
+    auto& renderer = renderBackend();
     for (int gridY = firstGridY; gridY <= lastGridY; ++gridY)
     {
         for (int gridX = firstGridX; gridX <= lastGridX; ++gridX)

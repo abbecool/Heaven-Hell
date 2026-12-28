@@ -131,6 +131,25 @@ if (BUILD_TESTING)
     add_suite(sprite_definition_tests tests/sprite_definition/test_sprite_definition.cpp motor)
     add_suite(ecs_tests tests/ecs/test_ecs.cpp heavenhell_core)
     add_suite(render_view_tests tests/render/test_render_view.cpp heavenhell_core)
+    add_executable(scene_render_tests
+        tests/render/test_scene_render.cpp
+        src/scenes/Scene.cpp)
+    target_include_directories(scene_render_tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+        ${CMAKE_SOURCE_DIR}/tests)
+    target_link_libraries(scene_render_tests PRIVATE heavenhell_core)
+    heavenhell_target_defaults(scene_render_tests)
+    if (MSVC)
+        target_compile_options(scene_render_tests PRIVATE /Gy)
+        target_link_options(scene_render_tests PRIVATE /OPT:REF)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(scene_render_tests PRIVATE
+            -ffunction-sections -fdata-sections)
+        target_link_options(scene_render_tests PRIVATE -Wl,--gc-sections)
+    endif()
+    add_test(NAME scene_render_tests COMMAND scene_render_tests)
+    set_tests_properties(scene_render_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
     add_suite(story_manager_tests tests/story/test_story_manager.cpp heavenhell_core)
     add_suite(world_layout_tests tests/world/test_world_layout.cpp heavenhell_core)
     add_suite(entity_catalog_tests tests/world/test_entity_catalog.cpp heavenhell_core)

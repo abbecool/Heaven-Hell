@@ -5,6 +5,7 @@
 #include "physics/Renderer.hpp"
 #include "core/Game.hpp"
 #include "physics/Camera.hpp"
+#include "motor/RenderBackend.hpp"
 #include "motor/RenderTypes.hpp"
 #include "motor/SpriteDefinition.hpp"
 #include "motor/Vec2.hpp"
@@ -58,6 +59,9 @@ protected:
     void bindEcsRemovalObserver();
     virtual void onEnd() = 0;
     virtual void onTerrainChanged() {}
+    virtual motor::RenderBackend& renderBackend();
+    virtual int renderScale() const;
+    virtual Vec2 renderViewportPixels() const;
     Vec2 gridToMidPixel(Vec2 grid, EntityID);
     RenderView worldRenderView();
     void drawWorldSprite(const CSprite& sprite, const RectF& dst,
@@ -107,8 +111,8 @@ public:
     virtual void doAction(const Action& action);
     void registerAction(InputCode inputKey, const std::string& actionName);
 
-    int width() const;
-    int height() const;
+    virtual int width() const;
+    virtual int height() const;
     std::size_t currentFrame() const;
 
     bool hasEnded() const;
