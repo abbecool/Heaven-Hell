@@ -642,7 +642,7 @@ void testAsymmetricColliderBoundsPreserveAxisContacts()
         const auto actor = world.addEntity();
         const auto wall = world.addEntity();
         world.addComponent<CTransform>(actor, Vec2{0, 0});
-        world.addComponent<CTransform>(wall, Vec2{2, 2});
+        world.addComponent<CTransform>(wall, Vec2{2, -1});
         world.getComponent<CTransform>(wall).prevPos = previousWallPosition;
         world.addComponent<CCollider>(actor, Vec2{8, 20}, PLAYER_LAYER,
                                       OBSTACLE_LAYER);
@@ -668,7 +668,7 @@ void testAsymmetricColliderBoundsPreserveAxisContacts()
 
     require(collisionForPreviousPosition({30, 0}) == Vec2{-12, 0},
             "asymmetric bounds changed horizontal overlap selection or sign");
-    require(collisionForPreviousPosition({0, 30}) == Vec2{0, -12},
+    require(collisionForPreviousPosition({0, 30}) == Vec2{0, -13},
             "asymmetric bounds changed vertical overlap selection or sign");
 }
 
