@@ -68,6 +68,12 @@ void testWorldOwnedPools()
             "owning world failed to remove the component");
     require(second.getComponent<TestComponent>(b).value == 9,
             "cleanup changed the other world's component");
+
+    first.addComponent<TestComponent>(a, TestComponent{11});
+    first.update();
+    require(first.hasComponent<TestComponent>(a) &&
+                first.getComponent<TestComponent>(a).value == 11,
+            "a drained removal affected the replacement component");
 }
 
 void testAbsentRemoval()
