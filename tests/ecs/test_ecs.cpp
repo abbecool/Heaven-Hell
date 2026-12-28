@@ -31,16 +31,15 @@ struct MissingExcludedComponent
     int value = 0;
 };
 
-size_t countQuadtreeObjectOccurrences(Quadtree& tree, size_t objectIndex)
+size_t countQuadtreeObjectOccurrences(const Quadtree& tree, size_t objectIndex)
 {
     size_t occurrences = 0;
-    auto leaves = tree.createQuadtreeVector();
-    for (const auto& leaf : leaves)
+    tree.forEachLeaf([&](const Quadtree& leaf)
     {
-        const auto objects = leaf->getObjects();
+        const auto objects = leaf.getObjects();
         occurrences += static_cast<size_t>(
             std::count(objects.begin(), objects.end(), objectIndex));
-    }
+    });
     return occurrences;
 }
 
@@ -673,6 +672,71 @@ void testTriggerChangesLaterSolidResolution()
             "solid response changed after dispatch");
 }
 
+void testLeafBoundsAndContactsAcrossRebuilds()
+{
+    ECS world;
+    motor::Collisions collisions(world);
+    collisions.setWorldBounds({0, 0}, {256, 256});
+
+    auto leafCenters = [&](Vec2 expectedSize)
+    {
+        std::vector<Vec2> centers;
+        collisions.forEachLeafBounds([&](Vec2 center, Vec2 size)
+        {
+            require(size == expectedSize, "unexpected leaf size");
+            centers.push_back(center);
+        });
+        return centers;
+    };
+    auto contacts = [&]()
+    {
+        std::vector<motor::EntityID> walls;
+        collisions.step([&](const motor::Contact& contact)
+        {
+            walls.push_back(contact.firstLayer == OBSTACLE_LAYER
+                                ? contact.first : contact.second);
+        });
+        return walls;
+    };
+    const std::vector<Vec2> root{{0, 0}};
+    require(contacts().empty() && leafCenters({256, 256}) == root,
+            "empty world should have one leaf and no contacts");
+
+    const auto actor = world.addEntity();
+    world.addComponent<CTransform>(actor, Vec2{0, 0});
+    world.addComponent<CCollider>(actor, Vec2{128, 128}, PLAYER_LAYER,
+                                  OBSTACLE_LAYER);
+    auto wall = [&](Vec2 position)
+    {
+        const auto id = world.addEntity();
+        world.addComponent<CTransform>(id, position);
+        world.addComponent<CCollider>(id, Vec2{8, 8}, OBSTACLE_LAYER, EMPTY_MASK);
+        return id;
+    };
+    // Insert out of traversal order. The center pair spans all four leaves.
+    const auto se = wall({32, 32});
+    const auto sw = wall({-32, 32});
+    const auto ne = wall({32, -32});
+    const auto nw = wall({-32, -32});
+    const auto center = wall({0, 0});
+    wall({96, 96});
+    wall({96, -96});
+    wall({-96, 96});
+
+    const std::vector<motor::EntityID> expected{nw, center, ne, sw, se};
+    const std::vector<Vec2> quadrants{{-64, -64}, {64, -64},
+                                      {-64, 64}, {64, 64}};
+    require(contacts() == expected && leafCenters({128, 128}) == quadrants,
+            "subdivision changed leaf order or repeated a contact");
+
+    world.getComponent<CTransform>(actor).pos = {512, 512};
+    require(contacts().empty() && leafCenters({256, 256}) == root,
+            "rebuild retained stale leaves or contacts");
+    world.getComponent<CTransform>(actor).pos = {0, 0};
+    require(contacts() == expected && leafCenters({128, 128}) == quadrants,
+            "rebuild failed to restore ordered contacts and bounds");
+}
+
 void testQuadtreeStoresColliderProxyIndices()
 {
     Quadtree tree({0, 0}, {256, 256});
@@ -700,17 +764,8 @@ void testQuadtreeCanReturnDuplicateProxyLeafAppearances()
     tree.insert(7, {48, 72}, {16, 16});
     tree.insert(8, {72, 72}, {16, 16});
 
-    auto leaves = tree.createQuadtreeVector();
-    size_t occurrences = 0;
-    for (const auto& leaf : leaves)
-    {
-        const auto objects = leaf->getObjects();
-        occurrences +=
-            static_cast<size_t>(std::count(objects.begin(), objects.end(), 0));
-    }
-
     require(
-        occurrences > 1,
+        countQuadtreeObjectOccurrences(tree, 0) > 1,
         "quadtree test setup did not produce duplicate proxy leaf appearances");
 }
 
@@ -964,6 +1019,8 @@ constexpr std::array Tests = {
                           testObserveSolidWithoutResolution},
     TestSupport::TestCase{"trigger_changes_later_solid_resolution",
                           testTriggerChangesLaterSolidResolution},
+    TestSupport::TestCase{"leaf_bounds_and_contacts_across_rebuilds",
+                          testLeafBoundsAndContactsAcrossRebuilds},
     TestSupport::TestCase{"quadtree_stores_collider_proxy_indices",
                           testQuadtreeStoresColliderProxyIndices},
     TestSupport::TestCase{
