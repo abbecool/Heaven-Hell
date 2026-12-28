@@ -352,8 +352,8 @@ void Scene_Editor::openLayout(const std::string& id)
         m_camera.calibrate(
             Vec2{static_cast<float>(width()), static_cast<float>(height())},
             m_levelLoader.getLevelSize(), m_gridSize);
-        m_camera.position =
-            scenePlayStartPosition() - m_camera.getScreenSize() / 2.0f;
+        m_camera.setPosition(
+            scenePlayStartPosition() - m_camera.getScreenSize() / 2.0f);
         const Vec2 worldSize = m_levelLoader.getWorldSize();
         const RenderView view = worldRenderView();
         const float viewScale = std::max(1.0f, view.scale);
@@ -361,12 +361,8 @@ void Scene_Editor::openLayout(const std::string& id)
             static_cast<float>(m_game->getWidth()) / viewScale;
         const float visibleHeight =
             static_cast<float>(m_game->getHeight()) / viewScale;
-        m_camera.position.x =
-            std::clamp(m_camera.position.x, 0.0f,
-                       std::max(0.0f, worldSize.x - visibleWidth));
-        m_camera.position.y =
-            std::clamp(m_camera.position.y, 0.0f,
-                       std::max(0.0f, worldSize.y - visibleHeight));
+        m_camera.setLevelPosition(m_camera.position(), worldSize,
+                                  {visibleWidth, visibleHeight});
         m_currentLayout = info;
         m_unresolvedPlacements.clear();
         const WorldLayout loadedLayout = m_layouts.loadLayout(info);
@@ -590,7 +586,7 @@ void Scene_Editor::updateCamera()
     {
         return;
     }
-    m_camera.position += direction.norm(EditorCameraSpeed);
+    m_camera.move(direction.norm(EditorCameraSpeed));
     const Vec2 worldSize = m_levelLoader.getWorldSize();
     const RenderView view = worldRenderView();
     const float viewScale = std::max(1.0f, view.scale);
@@ -598,10 +594,8 @@ void Scene_Editor::updateCamera()
         static_cast<float>(m_game->getWidth()) / viewScale;
     const float visibleHeight =
         static_cast<float>(m_game->getHeight()) / viewScale;
-    m_camera.position.x = std::clamp(
-        m_camera.position.x, 0.0f, std::max(0.0f, worldSize.x - visibleWidth));
-    m_camera.position.y = std::clamp(
-        m_camera.position.y, 0.0f, std::max(0.0f, worldSize.y - visibleHeight));
+    m_camera.setLevelPosition(m_camera.position(), worldSize,
+                              {visibleWidth, visibleHeight});
 }
 
 void Scene_Editor::updateDrag()
@@ -867,7 +861,7 @@ void Scene_Editor::update()
         const RenderView view = worldRenderView();
         const float viewScale = std::max(1.0f, view.scale);
         const Vec2 focus =
-            m_camera.position +
+            m_camera.position() +
             Vec2{static_cast<float>(m_game->getWidth()) / (2.0f * viewScale),
                  static_cast<float>(m_game->getHeight()) / (2.0f * viewScale)};
         m_levelLoader.update(focus);
@@ -881,5 +875,5 @@ void Scene_Editor::update()
 
 Vec2 Scene_Editor::getCameraPosition()
 {
-    return m_camera.position;
+    return m_camera.position();
 }

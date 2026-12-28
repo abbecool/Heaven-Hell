@@ -278,7 +278,7 @@ void Scene_Play::sDoAction(const Action& action)
         if (action.name() == "WRITE POSITION")
         {
             Vec2 cursorPosition =
-                (m_mousePosition + m_camera.position) / m_gridSize;
+                (m_mousePosition + m_camera.position()) / m_gridSize;
             cursorPosition.print("Cursor position");
         }
         if (action.name() == "PRINT_HOVERED_COMPONENTS")
@@ -412,7 +412,7 @@ void Scene_Play::togglePause()
 
 Vec2 Scene_Play::getCameraPosition()
 {
-    return m_camera.position;
+    return m_camera.position();
 }
 
 EntityID Scene_Play::changePlayerID(EntityID otherID)

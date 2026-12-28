@@ -1,3 +1,4 @@
+#include "physics/Camera.hpp"
 #include "TestSupport.hpp"
 #include "motor/RenderTypes.hpp"
 
@@ -50,15 +51,12 @@ void testRectConversion()
 
 void testCameraZoomOrigin()
 {
-    const int virtualWidth = 640;
-    const int virtualHeight = 360;
-    const int windowScale = 3;
-    const int cameraZoom = 1;
-    const float totalZoom = static_cast<float>(windowScale - cameraZoom);
-    const RenderView view{80.0f, 45.0f, totalZoom,
-                          static_cast<float>(virtualWidth) * cameraZoom / 2.0f,
-                          static_cast<float>(virtualHeight) * cameraZoom /
-                              2.0f};
+    Camera camera;
+    camera.setPosition({80, 45});
+    camera.stepCameraZoom(1, 3);
+    camera.stepCameraZoom(2, 3);
+    const auto view = camera.view(3, {640, 360});
+    require(view.scale == 2, "zoom must stop before zero scale");
 
     require(nearlyEqual(view.worldToScreenX(80.0f), 320.0f),
             "legacy zoom origin changed on x");
@@ -66,7 +64,52 @@ void testCameraZoomOrigin()
             "legacy zoom origin changed on y");
 }
 
+void testLevelFraming()
+{
+    Camera camera;
+    camera.calibrate({640, 360}, {100, 50}, {16, 16});
+    camera.update({0, 0}, false);
+    require(camera.position() == Vec2{0, 0}, "top left edge moved");
+    camera.update({1600, 800}, false);
+    require(camera.position() == Vec2{960, 440}, "bottom right edge moved");
+    camera.toggleCameraFollow();
+    camera.update({900, 600}, false);
+    require(camera.position() == Vec2{512, 512}, "room framing changed");
+}
+
+void testPanPause()
+{
+    Camera camera;
+    camera.calibrate({640, 360}, {100, 50}, {16, 16});
+    for (bool paused : {false, true})
+    {
+        camera.update({420, 180}, paused);
+        bool pause = camera.startPan(2048, 32, {0, 0}, paused);
+        require(pause, "pan must pause gameplay");
+        for (int tick = 0; tick < 8; ++tick)
+        {
+            pause = camera.update({420, 180}, pause);
+            require(pause || tick == 7, "pan released pause early");
+        }
+        require(pause == paused && camera.position() == Vec2{100, 0},
+                "pan must restore framing and prior pause state");
+    }
+}
+
+void testShakeReset()
+{
+    Camera camera;
+    camera.calibrate({640, 360}, {100, 50}, {16, 16});
+    camera.startShake(2, 32);
+    camera.update({420, 280}, false);
+    camera.update({420, 280}, false);
+    require(camera.position() == Vec2{100, 100}, "shake shifted player framing");
+}
+
 constexpr std::array Tests = {
+    TestSupport::TestCase{"shake_reset", testShakeReset},
+    TestSupport::TestCase{"level_framing", testLevelFraming},
+    TestSupport::TestCase{"pan_pause", testPanPause},
     TestSupport::TestCase{"point_conversion", testPointConversion},
     TestSupport::TestCase{"rect_conversion", testRectConversion},
     TestSupport::TestCase{"camera_zoom_origin", testCameraZoomOrigin}};

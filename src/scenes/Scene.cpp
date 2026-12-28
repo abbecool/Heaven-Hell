@@ -208,14 +208,7 @@ void Scene::drawWorldSprite(const SpriteDefinition& sprite, const RectF& src,
 
 RenderView Scene::worldRenderView()
 {
-    const Vec2 screenCenter =
-        Vec2{static_cast<float>(width()), static_cast<float>(height())} / 2;
-    const int totalZoom = m_game->getScale() - m_camera.getCameraZoom();
-    const Vec2 screenCenterZoomed = screenCenter * m_camera.getCameraZoom();
-
-    return RenderView{m_camera.position.x, m_camera.position.y,
-                      static_cast<float>(totalZoom), screenCenterZoomed.x,
-                      screenCenterZoomed.y};
+    return m_camera.view(m_game->getScale(), {width(), height()});
 }
 
 void Scene::updateAnimations()

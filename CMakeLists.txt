@@ -43,6 +43,7 @@ add_subdirectory(motor)
 heavenhell_target_defaults(motor)
 
 add_library(heavenhell_core STATIC
+    src/physics/Camera.cpp
     src/debug/EntityInspector.cpp
     src/story/StoryManager.cpp
     src/story/GameSave.cpp
@@ -64,7 +65,6 @@ if (HEAVENHELL_BUILD_GAME)
         src/assets/Assets.cpp
         src/core/Action.cpp
         src/core/Game.cpp
-        src/physics/Camera.cpp
         src/physics/CollisionManager.cpp
         src/physics/Level_Loader.cpp
         src/physics/damageTypes.cpp
@@ -130,7 +130,7 @@ if (BUILD_TESTING)
     add_suite(scene_manager_tests tests/scene_manager/test_scene_manager.cpp motor)
     add_suite(sprite_definition_tests tests/sprite_definition/test_sprite_definition.cpp motor)
     add_suite(ecs_tests tests/ecs/test_ecs.cpp heavenhell_core)
-    add_suite(render_view_tests tests/render/test_render_view.cpp motor)
+    add_suite(render_view_tests tests/render/test_render_view.cpp heavenhell_core)
     add_suite(story_manager_tests tests/story/test_story_manager.cpp heavenhell_core)
     add_suite(world_layout_tests tests/world/test_world_layout.cpp heavenhell_core)
     add_suite(entity_catalog_tests tests/world/test_entity_catalog.cpp heavenhell_core)
