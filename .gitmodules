@@ -1,0 +1,3 @@
+[submodule "motor"]
+	path = motor
+	url = https://github.com/abbecool/Spelmotor.git

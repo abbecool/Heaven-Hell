@@ -1,10 +1,15 @@
 #include "TestSupport.hpp"
-#include "assets/SpriteDefinition.hpp"
+#include "motor/SpriteDefinition.hpp"
 #include "motor/Components.hpp"
 #include "motor/Animation.hpp"
 
 #include <array>
 #include <cmath>
+
+using motor::RectF;
+using motor::SpriteDefinition;
+using motor::TextureHandle;
+using motor::TextureSize;
 
 namespace
 {

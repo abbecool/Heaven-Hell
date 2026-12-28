@@ -10,7 +10,7 @@
 #include "ecs/ECS.hpp"
 #include "ecs/Entity.hpp"
 #include "motor/Collisions.hpp"
-#include "render/RenderBackend.hpp"
+#include "motor/RenderBackend.hpp"
 
 class Scene_Play;
 
@@ -54,5 +54,5 @@ public:
     }
     void rebuildStaticQuadtree() { m_collisions.rebuildStaticQuadtree(); }
     void doCollisions();
-    void renderQuadtree(RenderBackend& renderer);
+    void renderQuadtree(motor::RenderBackend& renderer);
 };

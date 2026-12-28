@@ -1,8 +1,11 @@
 #include "TestSupport.hpp"
-#include "render/RenderTypes.hpp"
+#include "motor/RenderTypes.hpp"
 
 #include <array>
 #include <cmath>
+
+using motor::RectF;
+using motor::RenderView;
 
 namespace
 {

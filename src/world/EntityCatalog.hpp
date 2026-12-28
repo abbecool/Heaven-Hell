@@ -1,9 +1,11 @@
 #pragma once
 
-#include "physics/Vec2.hpp"
+#include "motor/Vec2.hpp"
 
 #include <string>
 #include <vector>
+
+using motor::Vec2;
 
 enum class EditorEntityCategory
 {

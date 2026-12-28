@@ -2,7 +2,9 @@
 
 #include <map>
 #include <string>
-#include "SpriteDefinition.hpp"
+#include "motor/SpriteDefinition.hpp"
+
+using motor::SpriteDefinition;
 
 namespace motor
 {

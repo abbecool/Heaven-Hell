@@ -1,6 +1,6 @@
 #include "scenes/Scene_Play.hpp"
 
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <fstream>

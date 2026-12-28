@@ -5,13 +5,19 @@
 #include "physics/Renderer.hpp"
 #include "core/Game.hpp"
 #include "physics/Camera.hpp"
-#include "physics/Physics.hpp"
-#include "core/InputCode.hpp"
+#include "motor/Physics.hpp"
+#include "motor/InputCode.hpp"
 
 #include <cstddef>
 #include <array>
 #include <map>
 #include <vector>
+
+using motor::InputCode;
+using motor::RectF;
+using motor::RenderView;
+using motor::SpriteDefinition;
+using motor::Vec2;
 
 class Game;
 
@@ -36,7 +42,7 @@ protected:
     bool m_hasEnded = false;
     size_t m_currentFrame = 0;
     bool m_restart = false;
-    Physics m_physics;
+    motor::Physics m_physics;
 
     Camera m_camera;
     Vec2 m_mousePosition;

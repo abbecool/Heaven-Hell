@@ -1,7 +1,7 @@
 #pragma once
 
-#include "render/RenderTypes.hpp"
-#include "physics/Vec2.hpp"
+#include "motor/RenderTypes.hpp"
+#include "motor/Vec2.hpp"
 
 #include <array>
 #include <cstdint>
@@ -10,6 +10,9 @@
 #include <vector>
 
 #include "motor/EntityID.hpp"
+
+using motor::PixelImage;
+using motor::Vec2;
 using motor::EntityID;
 
 enum struct TileType

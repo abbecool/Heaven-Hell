@@ -1,6 +1,6 @@
 #include "world/WorldLayout.hpp"
 
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <fstream>

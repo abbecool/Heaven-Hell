@@ -179,7 +179,7 @@ void CollisionManager::doCollisions()
     }
 }
 
-void CollisionManager::renderQuadtree(RenderBackend& renderer)
+void CollisionManager::renderQuadtree(motor::RenderBackend& renderer)
 {
     m_collisions.forEachLeafBounds([&renderer](Vec2 center, Vec2 size)
     {

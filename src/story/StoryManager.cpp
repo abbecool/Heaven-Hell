@@ -1,6 +1,6 @@
 #include "story/StoryManager.hpp"
 
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cstdint>

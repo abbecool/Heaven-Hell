@@ -1,7 +1,7 @@
 #pragma once
 
 #include "story/Quest.hpp"
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
 
 #include <cstddef>
 #include <string>

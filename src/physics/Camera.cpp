@@ -1,5 +1,5 @@
 #include "Camera.hpp"
-#include "Vec2.hpp"
+#include "motor/Vec2.hpp"
 
 #include <iostream>
 #include <random>

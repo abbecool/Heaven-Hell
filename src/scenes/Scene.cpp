@@ -7,6 +7,10 @@
 #include <algorithm>
 #include <cmath>
 
+using motor::SpriteDrawCommand;
+using motor::WorldSpriteDrawCommand;
+using motor::WorldTextDrawCommand;
+
 Scene::Scene()
 {
     bindEcsRemovalObserver();

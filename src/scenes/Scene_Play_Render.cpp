@@ -6,6 +6,8 @@
 #include <cmath>
 #include <string>
 
+using motor::TextDrawCommand;
+
 void Scene_Play::sRenderHealth()
 {
     int windowScale = m_game->getScale();

@@ -5,8 +5,7 @@
 #include "core/Game.hpp"
 #include "ecs/Components.hpp"
 #include "core/Action.hpp"
-#include "physics/RandomArray.hpp"
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
 using json = nlohmann::json;
 
 #include <iostream>

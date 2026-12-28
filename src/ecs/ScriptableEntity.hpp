@@ -2,7 +2,7 @@
 
 #include "core/Game.hpp"
 #include "ecs/Entity.hpp"
-#include "physics/Physics.hpp"
+#include "motor/Physics.hpp"
 #include "scenes/Scene_Play.hpp"
 
 #include <memory>
@@ -47,7 +47,7 @@ public:
     }
     Entity m_entity;
     ECS* m_ECS;
-    Physics* m_physics;
+    motor::Physics* m_physics;
     Game* m_game;
     Scene_Play* m_scene;
     virtual void OnCreateFunction() {}

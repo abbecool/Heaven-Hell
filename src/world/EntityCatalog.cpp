@@ -1,7 +1,7 @@
 #include "world/EntityCatalog.hpp"
 
 #include "ecs/Components.hpp"
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <filesystem>

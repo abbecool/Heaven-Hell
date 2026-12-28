@@ -1,42 +1,22 @@
-#include <iostream>
-#include <fstream>
-#include <algorithm>
-#include <chrono>
-#include <ctime>
-#include <exception>
-#include <stdexcept>
-#include <thread>
-#include <utility>
-
 #include "Game.hpp"
-#include "assets/Assets.hpp"
-#include "core/SDLPlatform.hpp"
-#include "motor/OpenGLRenderBackend.hpp"
-#include "motor/SDLRenderBackend.hpp"
+#include <motor/Image.hpp>
 #include "scenes/Scene_Menu.hpp"
 
-namespace
-{
-std::unique_ptr<motor::RenderBackend>
-createRenderBackend(motor::RenderDriver driver, SDLPlatform& platform)
-{
-    switch (driver)
-    {
-    case motor::RenderDriver::SDLRenderer:
-        return std::make_unique<motor::SDLRenderBackend>(platform.window());
-    case motor::RenderDriver::OpenGL:
-        return std::make_unique<motor::OpenGLRenderBackend>(platform.window());
-    }
-    throw std::runtime_error("Unknown render driver.");
-}
-} // namespace
+#include <algorithm>
+#include <exception>
+#include <iostream>
+#include <utility>
+
+using motor::TextDrawCommand;
 
 Game::Game(const std::string& pathImages)
 {
     try
     {
-        m_platform = std::make_unique<SDLPlatform>("Heaven & Hell", m_width,
-                                                   m_height, m_renderDriver);
+        m_engine = std::make_unique<motor::Engine>(motor::EngineConfig{
+            "Heaven & Hell", m_width, m_height, motor::RenderDriver::OpenGL, 60});
+        m_engine->window().setIcon("assets/images/wizard_profile_pic.png");
+        m_engine->window().setPosition(0, 30);
     }
     catch (const std::exception& e)
     {
@@ -45,21 +25,7 @@ Game::Game(const std::string& pathImages)
         return;
     }
 
-    current_frame = steady_clock::now();
-    last_fps_update = current_frame;
-
-    try
-    {
-        m_renderBackend = createRenderBackend(m_renderDriver, *m_platform);
-    }
-    catch (const std::exception& e)
-    {
-        std::cerr << e.what() << std::endl;
-        m_running = false;
-        return;
-    }
-
-    m_assets.loadFromFile(pathImages, *m_renderBackend, m_audio);
+    m_assets.loadFromFile(pathImages, render(), m_engine->audio());
 
     updateResolution(displayScale(false));
     changeScene("MENU", std::make_shared<Scene_Menu>(this));
@@ -74,22 +40,22 @@ void Game::updateResolution(int scale)
     setScale(scale);
     setWidth(width);
     setHeight(height);
-    m_platform->display().setWindowSize(width, height);
-    m_renderBackend->onWindowResized(width, height);
+    m_engine->window().setWindowSize(width, height);
+    render().onWindowResized(width, height);
     m_fpsRect = {static_cast<float>(width - 100),
                  static_cast<float>(height - 20), 100.0f, 20.0f};
 }
 
 void Game::ToggleFullscreen()
 {
-    if (m_platform->display().isFullscreen())
+    if (m_engine->window().isFullscreen())
     {
-        m_platform->display().setFullscreen(false);
+        m_engine->window().setFullscreen(false);
         updateResolution(displayScale(false));
     }
     else
     {
-        m_platform->display().setFullscreen(true);
+        m_engine->window().setFullscreen(true);
         updateResolution(displayScale(true));
     }
 }
@@ -97,7 +63,7 @@ void Game::ToggleFullscreen()
 int Game::displayScale(bool fullscreen) const
 {
     const int displayHeight =
-        m_platform->display().currentDisplaySize(VIRTUAL_WIDTH, VIRTUAL_HEIGHT).h;
+        m_engine->window().currentDisplaySize(VIRTUAL_WIDTH, VIRTUAL_HEIGHT).h;
     const int scale = displayHeight / VIRTUAL_HEIGHT;
     return std::max(1, fullscreen ? scale : scale - 1);
 }
@@ -120,60 +86,34 @@ bool Game::isRunning()
 
 int Game::framerate()
 {
-    return m_framerate;
+    return m_engine->framerate();
 }
 
 void Game::run()
 {
     while (isRunning())
     {
-        m_renderBackend->beginFrame({0, 0, 0, 255});
+        m_engine->beginFrame();
         update();
         sUserInput();
-        FrametimeHandler(); // caps the framerate and prints the theoretical unlimited FPS.
-        m_renderBackend->endFrame();
+        if (m_renderFPS)
+        {
+            m_engine->endFrame([this](int fps) { drawFps(fps); });
+        }
+        else
+        {
+            m_engine->endFrame();
+        }
     }
     m_assets.shutdown();
-    m_renderBackend.reset();
-    m_platform.reset();
 }
 
-void Game::FrametimeHandler()
+void Game::drawFps(int fps)
 {
-    m_currentFrame++;
-    auto now = std::chrono::steady_clock::now();
-    auto frameDuration = now - current_frame;
-
-    if (m_renderFPS)
-    {
-        int64_t frame_time_ns =
-            std::chrono::duration_cast<nanoseconds>(frameDuration).count();
-        accumulated_frame_time += frame_time_ns;
-        frame_count++;
-
-        if (steady_clock::now() - last_fps_update >= seconds(1))
-        {
-            float average_frame_time = accumulated_frame_time / frame_count;
-            average_fps = 1e9 / average_frame_time;
-
-            accumulated_frame_time = 0.0;
-            frame_count = 0;
-            last_fps_update = steady_clock::now();
-        }
-        m_renderBackend->drawText(
-            TextDrawCommand{"FPS: " + std::to_string(average_fps),
-                            "Minecraft",
-                            m_fpsRect,
-                            {255, 255, 255, 255}});
-    }
-
-    auto targetFrameDuration = std::chrono::milliseconds(1000 / m_framerate);
-
-    if (frameDuration < targetFrameDuration)
-    {
-        std::this_thread::sleep_for(targetFrameDuration - frameDuration);
-    }
-    current_frame = std::chrono::steady_clock::now();
+    render().drawText(TextDrawCommand{"FPS: " + std::to_string(fps),
+                                      "Minecraft",
+                                      m_fpsRect,
+                                      {255, 255, 255, 255}});
 }
 
 void Game::quit()
@@ -208,7 +148,7 @@ motor::SceneManager<Scene>& Game::sceneManager()
 
 motor::RenderBackend& Game::render()
 {
-    return *m_renderBackend;
+    return m_engine->renderer();
 }
 
 int Game::getVirtualWidth()
@@ -244,7 +184,7 @@ void Game::setHeight(int height)
 void Game::sUserInput()
 {
     currentScene()->updateMouseScroll(0);
-    while (auto event = m_platform->display().pollEvent())
+    while (auto event = m_engine->window().pollEvent())
     {
         using Type = motor::InputEvent::Type;
         if (event->type == Type::Quit)
@@ -279,19 +219,19 @@ Assets& Game::assets()
 
 void Game::playAudio(const std::string& name)
 {
-    m_audio.playAudio(name);
+    m_engine->audio().playAudio(name);
 }
 
 void Game::playMusic(const std::string& name, int loops)
 {
-    m_audio.playMusic(name, loops);
+    m_engine->audio().playMusic(name, loops);
 }
 
 PixelImage Game::loadImagePixels(const std::string& path) const
 {
     try
     {
-        return m_platform->loadImagePixels(path);
+        return motor::loadImagePixels(path);
     }
     catch (const std::exception& e)
     {
