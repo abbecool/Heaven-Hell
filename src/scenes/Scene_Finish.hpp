@@ -4,6 +4,7 @@
 #include "scenes/Scene.hpp"
 #include "scenes/Scene_Menu.hpp"
 #include <memory>
+#include <string>
 
 class Scene_Finish : public Scene
 {

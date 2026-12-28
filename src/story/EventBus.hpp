@@ -3,6 +3,7 @@
 #include "motor/Vec2.hpp"
 
 #include <cstdint>
+#include <cstddef>
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -68,9 +69,10 @@ private:
 
     struct KeyHash
     {
-        size_t operator()(const Key& key) const
+        std::size_t operator()(const Key& key) const
         {
-            const size_t typeHash = std::hash<int>{}(static_cast<int>(key.type));
+            const std::size_t typeHash =
+                std::hash<int>{}(static_cast<int>(key.type));
             return typeHash ^ (std::hash<std::string>{}(key.subject) << 1);
         }
     };

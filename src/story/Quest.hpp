@@ -2,6 +2,7 @@
 
 #include "story/EventBus.hpp"
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,6 @@ struct Quest
     std::string description;
     QuestState state = QuestState::Locked;
     std::vector<QuestStep> steps;
-    size_t currentStep = 0;
+    std::size_t currentStep = 0;
     std::vector<QuestAction> reactions;
 };

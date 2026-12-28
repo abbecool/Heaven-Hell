@@ -5,14 +5,17 @@
 #include <unordered_map>
 #include <memory>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <iostream>
 
 class RendererManager
 {
 public:
-    using EntityID = uint32_t;
+    using EntityID = std::uint32_t;
 
     // Adds an entity ID to the specified layer
-    void addEntityToLayer(EntityID entityID, uint8_t layerIndex)
+    void addEntityToLayer(EntityID entityID, std::uint8_t layerIndex)
     {
         if (layerIndex >= layers.size())
         {
@@ -21,7 +24,7 @@ public:
         layers[layerIndex].push_back(entityID);
     }
 
-    void removeEntityFromLayer(EntityID id, uint8_t layerIndex)
+    void removeEntityFromLayer(EntityID id, std::uint8_t layerIndex)
     {
         if (layerIndex >= layers.size())
         {
@@ -31,14 +34,14 @@ public:
             return;
         }
         auto& layer = layers[layerIndex];
-        size_t before = layer.size();
+        std::size_t before = layer.size();
         layer.erase(std::remove(layer.begin(), layer.end(), id), layer.end());
         if (before == layer.size())
         {
             std::cout << "WARNING: Entity " << id << " not found in Layer "
                       << static_cast<int>(layerIndex) << std::endl;
             // Check if it exists in any other layer
-            for (size_t i = 0; i < layers.size(); ++i)
+            for (std::size_t i = 0; i < layers.size(); ++i)
             {
                 if (i == layerIndex)
                     continue;
@@ -52,7 +55,8 @@ public:
         }
     }
 
-    void queueRemoveEntityFromLayer(EntityID entityID, uint8_t layerIndex)
+    void queueRemoveEntityFromLayer(EntityID entityID,
+                                    std::uint8_t layerIndex)
     {
         if (layerIndex >= layers.size())
         {
@@ -77,13 +81,14 @@ public:
 
         entitiesToRemove.resize(layers.size());
 
-        for (size_t layerIndex = 0; layerIndex < entitiesToRemove.size();
+        for (std::size_t layerIndex = 0;
+             layerIndex < entitiesToRemove.size();
              layerIndex++)
         {
             for (auto entityID : entitiesToRemove[layerIndex])
             {
                 removeEntityFromLayer(entityID,
-                                      static_cast<uint8_t>(layerIndex));
+                                      static_cast<std::uint8_t>(layerIndex));
             }
         }
         entitiesToRemove.clear();
@@ -103,7 +108,8 @@ public:
     }
 
     // Gets the entities in the specified layer
-    const std::vector<EntityID>* getEntitiesInLayer(uint8_t layerIndex) const
+    const std::vector<EntityID>*
+    getEntitiesInLayer(std::uint8_t layerIndex) const
     {
         if (layerIndex < layers.size())
         {

@@ -3,6 +3,7 @@
 #include "ecs/Components.hpp"
 #include "scenes/Scene.hpp"
 #include <memory>
+#include <string>
 
 class Scene_GameOver : public Scene
 {

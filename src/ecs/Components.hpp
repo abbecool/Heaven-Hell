@@ -8,7 +8,11 @@
 #include "story/EventBus.hpp"
 
 #include <memory>
+#include <cstddef>
+#include <cstdint>
+#include <nlohmann/json.hpp>
 #include <unordered_set>
+#include <unordered_map>
 #include <functional>
 #include <bitset>
 #include <algorithm>
@@ -211,10 +215,10 @@ inline CollisionMask collisionMaskFromJson(const json& value)
 
 inline Color colorFromJson(const json& value)
 {
-    return Color{static_cast<uint8_t>(value.at("r").get<int>()),
-                 static_cast<uint8_t>(value.at("g").get<int>()),
-                 static_cast<uint8_t>(value.at("b").get<int>()),
-                 static_cast<uint8_t>(value.at("a").get<int>())};
+    return Color{static_cast<std::uint8_t>(value.at("r").get<int>()),
+                 static_cast<std::uint8_t>(value.at("g").get<int>()),
+                 static_cast<std::uint8_t>(value.at("b").get<int>()),
+                 static_cast<std::uint8_t>(value.at("a").get<int>())};
 }
 
 inline CCollider colliderFromJson(const json& value)
@@ -312,7 +316,7 @@ struct CHealth
     int HP = 6;
     int HP_max = 6;
     int i_frames = 30;
-    size_t damage_frame = 0;
+    std::size_t damage_frame = 0;
     std::unordered_set<std::string> HPType;
     CHealth() {}
     CHealth(int hp, int hp_max, int hrt_frms)
@@ -549,7 +553,7 @@ struct CInventory
     }
 
     explicit CInventory(int slotCount = DefaultSlotCount)
-        : items(static_cast<size_t>(std::max(1, slotCount)))
+        : items(static_cast<std::size_t>(std::max(1, slotCount)))
     {
         activeItem.index = 0;
         int index = 0;

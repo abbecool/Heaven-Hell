@@ -14,6 +14,9 @@
 #include "world/WorldLayout.hpp"
 
 #include <memory>
+#include <cstddef>
+#include <nlohmann/json.hpp>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -32,10 +35,10 @@ protected:
     EventBus m_eventBus;
     GameSave m_saveRepository;
     nlohmann::json m_loadedSave;
-    std::unordered_map<EntityID, size_t> m_placedEntities;
-    std::unordered_set<size_t> m_removedPlacements;
-    std::unordered_map<size_t, nlohmann::json> m_restoredEntities;
-    size_t m_playerPlacement = static_cast<size_t>(-1);
+    std::unordered_map<EntityID, std::size_t> m_placedEntities;
+    std::unordered_set<std::size_t> m_removedPlacements;
+    std::unordered_map<std::size_t, nlohmann::json> m_restoredEntities;
+    std::size_t m_playerPlacement = static_cast<std::size_t>(-1);
 
     float m_zoomStep = 2;
     Vec2 m_levelSize;

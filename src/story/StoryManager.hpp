@@ -38,7 +38,7 @@ private:
     };
 
     std::vector<Quest> m_quests;
-    std::unordered_map<std::string, size_t> m_questIndices;
+    std::unordered_map<std::string, std::size_t> m_questIndices;
     std::vector<RecordedEvent> m_eventHistory;
     std::string m_primaryActiveQuestID;
     std::string m_definitionFingerprint;
@@ -49,7 +49,7 @@ private:
     const Quest& questByID(const std::string& questID) const;
     void activateQuest(const std::string& questID);
     void replayHistoricalEvents();
-    bool processRecordedEvent(size_t eventIndex);
+    bool processRecordedEvent(std::size_t eventIndex);
     bool advanceQuest(Quest& quest, const Event& event);
     void executeActions(const std::vector<QuestAction>& actions);
     void refreshPrimaryActiveQuest();

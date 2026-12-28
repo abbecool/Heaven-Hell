@@ -7,6 +7,7 @@
 #include "motor/SceneManager.hpp"
 
 #include <memory>
+#include <string>
 
 using motor::PixelImage;
 using motor::RectF;

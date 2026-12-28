@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <array>
 #include <map>
+#include <string>
 #include <vector>
 
 using motor::InputCode;
@@ -40,7 +41,7 @@ protected:
     ActionMap m_actionMap;
     bool m_pause = false;
     bool m_hasEnded = false;
-    size_t m_currentFrame = 0;
+    std::size_t m_currentFrame = 0;
     bool m_restart = false;
     motor::Physics m_physics;
 
@@ -105,7 +106,7 @@ public:
 
     int width() const;
     int height() const;
-    size_t currentFrame() const;
+    std::size_t currentFrame() const;
 
     bool hasEnded() const;
     ActionMap& getActionMap();
