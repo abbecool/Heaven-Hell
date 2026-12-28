@@ -634,6 +634,44 @@ void testObserveSolidWithoutResolution()
             "observing a solid changed velocity");
 }
 
+void testAsymmetricColliderBoundsPreserveAxisContacts()
+{
+    auto collisionForPreviousPosition = [](Vec2 previousWallPosition)
+    {
+        ECS world;
+        const auto actor = world.addEntity();
+        const auto wall = world.addEntity();
+        world.addComponent<CTransform>(actor, Vec2{0, 0});
+        world.addComponent<CTransform>(wall, Vec2{2, 2});
+        world.getComponent<CTransform>(wall).prevPos = previousWallPosition;
+        world.addComponent<CCollider>(actor, Vec2{8, 20}, PLAYER_LAYER,
+                                      OBSTACLE_LAYER);
+        world.addComponent<CCollider>(wall, Vec2{20, 8}, OBSTACLE_LAYER,
+                                      EMPTY_MASK);
+
+        motor::Collisions collisions(world);
+        collisions.setWorldBounds({0, 0}, {128, 128});
+        Vec2 overlap{0, 0};
+        int contacts = 0;
+        collisions.step([&](const motor::Contact& contact)
+        {
+            if (!contact.trigger)
+            {
+                overlap = contact.overlap;
+                ++contacts;
+            }
+        });
+        require(contacts == 1,
+                "asymmetric bounds should produce one solid contact");
+        return overlap;
+    };
+
+    require(collisionForPreviousPosition({30, 0}) == Vec2{-12, 0},
+            "asymmetric bounds changed horizontal overlap selection or sign");
+    require(collisionForPreviousPosition({0, 30}) == Vec2{0, -12},
+            "asymmetric bounds changed vertical overlap selection or sign");
+}
+
 void testTriggerChangesLaterSolidResolution()
 {
     ECS world;
@@ -1017,6 +1055,8 @@ constexpr std::array Tests = {
                           testRenderLayerJsonParsing},
     TestSupport::TestCase{"observe_solid_without_resolution",
                           testObserveSolidWithoutResolution},
+    TestSupport::TestCase{"asymmetric_collider_bounds_preserve_axis_contacts",
+                          testAsymmetricColliderBoundsPreserveAxisContacts},
     TestSupport::TestCase{"trigger_changes_later_solid_resolution",
                           testTriggerChangesLaterSolidResolution},
     TestSupport::TestCase{"leaf_bounds_and_contacts_across_rebuilds",
