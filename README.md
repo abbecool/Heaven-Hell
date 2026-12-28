@@ -9,21 +9,16 @@ to OpenGL in `Game.hpp`.
 
 ## Current Architecture
 
-- `src/core`: game loop, SDL platform wrapper, input translation, shared pixel
-  image loading.
-- `src/render`: renderer-neutral types plus SDL and OpenGL backend
-  implementations.
-- `src/assets`: asset catalog and sprite metadata. Texture and font resources
-  are loaded through `RenderBackend`.
-- `src/ecs`: ECS storage, entities, components, and component factory.
-- `src/scenes`: game-specific scenes and gameplay flow.
-- `src/physics`: math, camera, level loading, quadtree, collision, and movement
-  helpers.
-- `src/story`: story, quest, and event support.
-
-The SDL platform layer owns SDL initialization, the window, input polling,
-audio loading/playback, and CPU-side image pixel loading. Rendering resources
-belong to the active render backend.
+- `motor/include/motor` contains the public engine headers, including ECS
+  storage, shared components, math, and the rendering and input interfaces.
+- `motor/src` implements the window, input polling, frame timing, audio,
+  image loading, SDL and OpenGL renderers, physics, and collision detection.
+- `src/core` owns the game loop, engine settings, and scene transitions.
+- `src/assets` loads the game's asset catalog through motor.
+- `src/ecs` defines game components and specializes the ECS for 2D.
+- `src/scenes` handles gameplay, the editor, and scene-specific input bindings.
+- `src/physics` handles camera behavior, level loading, and collision responses.
+- `src/story` manages story progression, quests, events, and saves.
 
 ![Gameplay](docs/main_menu.png)
 
@@ -107,9 +102,10 @@ The shared `scripts/format-code.ps1` runner limits all formatting tasks to
 The current-file task rejects excluded files as well. `.clang-format-ignore`
 also applies these directory exclusions to direct clang-format invocations
 (requires a modern clang-format with ignore-file support).
-The vendored C/C++ dependencies are nlohmann JSON and GLAD/Khronos, all under
-`src/external/`. Build outputs, packaged copies, and `.venv/` are outside the
-formatting allowlist.
+Vendored dependencies live outside the formatting allowlist. The nlohmann
+JSON header is in `motor/include/nlohmann/`, and GLAD and the Khronos headers
+are in `motor/third_party/glad/`. Build outputs, packaged copies, and `.venv/`
+are also outside the allowlist.
 
 Cppcheck uses C++20 and the debug compilation database's include paths and
 defines. It checks compiled project sources and their included headers,
