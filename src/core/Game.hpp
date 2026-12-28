@@ -3,22 +3,12 @@
 #include "ecs/ECS.hpp"
 #include "assets/Assets.hpp"
 #include "render/RenderTypes.hpp"
-#include "motor/RenderBackend.hpp"
-#include "motor/RenderDriver.hpp"
+#include "motor/Engine.hpp"
 #include "motor/SceneManager.hpp"
 
-#include <motor/Audio.hpp>
-#include <chrono>
-#include <ctime>
 #include <memory>
 
-using seconds = std::chrono::seconds;
-using milliseconds = std::chrono::milliseconds;
-using nanoseconds = std::chrono::nanoseconds;
-using steady_clock = std::chrono::steady_clock;
-
 class Scene;
-class SDLPlatform;
 class Game
 {
 protected:
@@ -27,27 +17,14 @@ protected:
     int m_width = VIRTUAL_WIDTH;
     int m_height = VIRTUAL_HEIGHT;
 
-    std::unique_ptr<SDLPlatform> m_platform;
-    motor::Audio m_audio;
-    std::unique_ptr<motor::RenderBackend> m_renderBackend;
-    motor::RenderDriver m_renderDriver = motor::RenderDriver::OpenGL;
+    std::unique_ptr<motor::Engine> m_engine;
     motor::SceneManager<Scene> m_sceneManager;
     Assets m_assets;
     bool m_running = true;
     bool m_renderFPS = true;
 
-    int m_currentFrame;
     bool m_paused;
-    int m_framerate = 60;
     int m_scale = 1;
-
-    std::chrono::steady_clock::time_point current_frame;
-    std::chrono::steady_clock::time_point next_frame;
-    std::chrono::steady_clock::time_point last_fps_update;
-
-    int frame_count = 0;
-    int accumulated_frame_time = 0;
-    int average_fps = 0;
 
     RectF m_fpsRect = {static_cast<float>(m_width - 100),
                        static_cast<float>(m_height - 20), 100.0f, 20.0f};
@@ -55,7 +32,7 @@ protected:
     void update();
     void setPaused(bool paused);
     void sUserInput();
-    void FrametimeHandler();
+    void drawFps(int fps);
     int displayScale(bool fullscreen) const;
 
 public:

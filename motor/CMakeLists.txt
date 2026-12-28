@@ -45,3 +45,7 @@ if(MOTOR_BUILD_WINDOW)
     target_include_directories(motor PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
 endif()
+
+if(MOTOR_BUILD_WINDOW AND MOTOR_BUILD_AUDIO)
+    target_sources(motor PRIVATE src/Engine.cpp)
+endif()

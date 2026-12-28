@@ -6,30 +6,19 @@
 #include <cstdint>
 #include <stdexcept>
 
-SDLPlatform::SDLPlatform(const char* title, int width, int height,
-                         motor::RenderDriver renderDriver)
-    : m_window(title, width, height,
-               renderDriver == motor::RenderDriver::OpenGL
-                                        ? motor::Window::Graphics::OpenGL
-                                        : motor::Window::Graphics::Default)
+void SDLPlatform::configureWindow(motor::Window& display)
 {
+    auto* window = static_cast<SDL_Window*>(display.nativeHandle());
     SDL_Surface* icon = IMG_Load("assets/images/wizard_profile_pic.png");
     if (icon)
     {
-        SDL_SetWindowIcon(window(), icon);
+        SDL_SetWindowIcon(window, icon);
         SDL_DestroySurface(icon);
     }
-    SDL_SetWindowPosition(window(), 0, 30);
+    SDL_SetWindowPosition(window, 0, 30);
 }
 
-SDLPlatform::~SDLPlatform() = default;
-
-SDL_Window* SDLPlatform::window()
-{
-    return static_cast<SDL_Window*>(m_window.nativeHandle());
-}
-
-PixelImage SDLPlatform::loadImagePixels(const std::string& path) const
+PixelImage SDLPlatform::loadImagePixels(const std::string& path)
 {
     SDL_Surface* loadedSurface = IMG_Load(path.c_str());
     if (loadedSurface == nullptr)
