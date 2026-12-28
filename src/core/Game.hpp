@@ -2,11 +2,14 @@
 
 #include "ecs/ECS.hpp"
 #include "assets/Assets.hpp"
-#include "render/RenderTypes.hpp"
+#include "motor/RenderTypes.hpp"
 #include "motor/Engine.hpp"
 #include "motor/SceneManager.hpp"
 
 #include <memory>
+
+using motor::PixelImage;
+using motor::RectF;
 
 class Scene;
 class Game

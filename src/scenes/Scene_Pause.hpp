@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ecs/Components.hpp"
-#include "physics/Physics.hpp"
+#include "motor/Physics.hpp"
 #include "scenes/Scene.hpp"
 
 #include <memory>

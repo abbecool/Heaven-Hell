@@ -1,6 +1,6 @@
 #include <motor/Engine.hpp>
-#include <motor/OpenGLRenderBackend.hpp>
-#include <motor/SDLRenderBackend.hpp>
+#include "OpenGLRenderBackend.hpp"
+#include "SDLRenderBackend.hpp"
 
 #include <stdexcept>
 #include <thread>
@@ -13,7 +13,7 @@ Engine::Engine(const EngineConfig& config)
                                                      : Window::Graphics::Default),
       m_framerate(config.framerate)
 {
-    auto* handle = static_cast<SDL_Window*>(m_window.nativeHandle());
+    auto* handle = static_cast<SDL_Window*>(m_window.m_handle);
     switch (config.driver)
     {
     case RenderDriver::SDLRenderer:

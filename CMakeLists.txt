@@ -57,11 +57,6 @@ target_link_libraries(heavenhell_core PUBLIC motor)
 heavenhell_target_defaults(heavenhell_core)
 
 if (HEAVENHELL_BUILD_GAME)
-    find_package(SDL3 CONFIG REQUIRED)
-    find_package(SDL3_image CONFIG REQUIRED)
-    find_package(SDL3_mixer CONFIG REQUIRED)
-    find_package(SDL3_ttf CONFIG REQUIRED)
-
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/run/Release")
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/run/Debug")
 
@@ -69,7 +64,6 @@ if (HEAVENHELL_BUILD_GAME)
         src/assets/Assets.cpp
         src/core/Action.cpp
         src/core/Game.cpp
-        src/core/SDLPlatform.cpp
         src/physics/Camera.cpp
         src/physics/CollisionManager.cpp
         src/physics/Level_Loader.cpp
@@ -88,14 +82,7 @@ if (HEAVENHELL_BUILD_GAME)
         src/scenes/Scene_Play_World.cpp
     )
     target_include_directories(heavenhell_runtime PUBLIC ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(heavenhell_runtime
-        PUBLIC heavenhell_core
-        PRIVATE
-            SDL3::SDL3
-            SDL3_image::SDL3_image
-            SDL3_mixer::SDL3_mixer
-            SDL3_ttf::SDL3_ttf
-    )
+    target_link_libraries(heavenhell_runtime PUBLIC heavenhell_core)
     heavenhell_target_defaults(heavenhell_runtime)
 
     add_executable(heavenhell src/main.cpp)
@@ -141,9 +128,9 @@ if (BUILD_TESTING)
     add_suite(vec2_tests tests/vec2/test_vec2.cpp motor)
     add_suite(random_array_tests tests/random_array/test_random_array.cpp motor)
     add_suite(scene_manager_tests tests/scene_manager/test_scene_manager.cpp motor)
-    add_suite(sprite_definition_tests tests/sprite_definition/test_sprite_definition.cpp heavenhell_core)
+    add_suite(sprite_definition_tests tests/sprite_definition/test_sprite_definition.cpp motor)
     add_suite(ecs_tests tests/ecs/test_ecs.cpp heavenhell_core)
-    add_suite(render_view_tests tests/render/test_render_view.cpp heavenhell_core)
+    add_suite(render_view_tests tests/render/test_render_view.cpp motor)
     add_suite(story_manager_tests tests/story/test_story_manager.cpp heavenhell_core)
     add_suite(world_layout_tests tests/world/test_world_layout.cpp heavenhell_core)
     add_suite(entity_catalog_tests tests/world/test_entity_catalog.cpp heavenhell_core)

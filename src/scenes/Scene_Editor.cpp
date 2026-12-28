@@ -2,7 +2,7 @@
 
 #include "core/Action.hpp"
 #include "core/Game.hpp"
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
 #include "scenes/Scene_Menu.hpp"
 
 #include <algorithm>
@@ -10,6 +10,8 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+
+using motor::TextDrawCommand;
 
 namespace
 {

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "motor/RenderBackend.hpp"
-#include "motor/detail/OpenGLGlyphAtlas.hpp"
-#include "motor/detail/OpenGLSpriteBatch.hpp"
+#include "OpenGLGlyphAtlas.hpp"
+#include "OpenGLSpriteBatch.hpp"
 
 #include <map>
 #include <string>

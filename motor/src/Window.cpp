@@ -1,6 +1,7 @@
 #include <motor/Window.hpp>
 
 #include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
 #include <stdexcept>
 #include <string>
 
@@ -91,6 +92,20 @@ DisplaySize Window::currentDisplaySize(int fallbackWidth, int fallbackHeight) co
         return {mode->w, mode->h};
     }
     return {fallbackWidth, fallbackHeight};
+}
+
+void Window::setIcon(const char* path)
+{
+    if (SDL_Surface* icon = IMG_Load(path))
+    {
+        SDL_SetWindowIcon(static_cast<SDL_Window*>(m_handle), icon);
+        SDL_DestroySurface(icon);
+    }
+}
+
+void Window::setPosition(int x, int y)
+{
+    SDL_SetWindowPosition(static_cast<SDL_Window*>(m_handle), x, y);
 }
 
 void Window::setWindowSize(int width, int height)

@@ -21,6 +21,7 @@ struct InputEvent
 
 class Window
 {
+    friend class Engine;
     void* m_handle;
 
 public:
@@ -36,6 +37,7 @@ public:
     void setFullscreen(bool enabled);
     bool isFullscreen() const;
     std::optional<InputEvent> pollEvent();
-    void* nativeHandle() const { return m_handle; }
+    void setIcon(const char* path);
+    void setPosition(int x, int y);
 };
 } // namespace motor

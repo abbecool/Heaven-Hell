@@ -1,4 +1,4 @@
-#include "motor/detail/OpenGLSpriteBatch.hpp"
+#include "OpenGLSpriteBatch.hpp"
 
 #include <glad/glad.h>
 

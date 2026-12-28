@@ -1,7 +1,9 @@
 #pragma once
 
-#include "physics/Vec2.hpp"
+#include "motor/Vec2.hpp"
 #include "ecs/Entity.hpp"
+
+using motor::Vec2;
 
 class Camera
 {

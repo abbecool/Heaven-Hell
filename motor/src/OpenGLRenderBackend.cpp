@@ -1,4 +1,4 @@
-#include "motor/OpenGLRenderBackend.hpp"
+#include "OpenGLRenderBackend.hpp"
 
 #include <glad/glad.h>
 

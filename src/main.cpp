@@ -1,6 +1,4 @@
 #include "core/Game.hpp"
-#include "external/json.hpp"
-using json = nlohmann::json;
 
 // Alternative idea for game. RPG like with different weapons and upgrades. zelda/pokemon still with quests and side-quests!
 // Different elemental types like, ice, fire, earth, air etc. each with special damage multipliers and resistances on enemies.

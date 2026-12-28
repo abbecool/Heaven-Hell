@@ -6,6 +6,8 @@
 #include <utility>
 #include <vector>
 
+using motor::RectF;
+
 namespace
 {
 

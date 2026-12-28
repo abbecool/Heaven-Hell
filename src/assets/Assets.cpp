@@ -1,5 +1,5 @@
 #include "Assets.hpp"
-#include "render/RenderBackend.hpp"
+#include "motor/RenderBackend.hpp"
 
 #include <motor/Audio.hpp>
 
@@ -9,7 +9,10 @@
 #include <stdexcept>
 #include <vector>
 
-#include "external/json.hpp"
+#include <nlohmann/json.hpp>
+
+using motor::RectF;
+using motor::TextureHandle;
 using json = nlohmann::json;
 
 namespace

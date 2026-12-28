@@ -1,4 +1,4 @@
-#include "motor/detail/OpenGLGlyphAtlas.hpp"
+#include "OpenGLGlyphAtlas.hpp"
 
 #include <glad/glad.h>
 

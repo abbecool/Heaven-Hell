@@ -1,6 +1,6 @@
 #pragma once
 
-#include "physics/Vec2.hpp"
+#include "motor/Vec2.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -9,6 +9,8 @@
 #include <vector>
 
 #include "motor/EntityID.hpp"
+
+using motor::Vec2;
 using motor::EntityID;
 
 enum class EventType

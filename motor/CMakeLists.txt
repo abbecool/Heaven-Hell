@@ -25,11 +25,10 @@ if(MOTOR_BUILD_WINDOW)
 
     set_source_files_properties(third_party/glad/src/glad.c PROPERTIES
         LANGUAGE CXX)
-    add_library(motor_glad STATIC third_party/glad/src/glad.c)
-    target_include_directories(motor_glad PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
 
     target_sources(motor PRIVATE
+        third_party/glad/src/glad.c
+        src/Image.cpp
         src/Window.cpp
         src/SDLRenderBackend.cpp
         src/OpenGLGlyphAtlas.cpp
@@ -40,7 +39,6 @@ if(MOTOR_BUILD_WINDOW)
         SDL3::SDL3
         SDL3_image::SDL3_image
         SDL3_ttf::SDL3_ttf
-        motor_glad
     )
     target_include_directories(motor PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)

@@ -4,9 +4,8 @@
 #include "core/Game.hpp"
 #include "ecs/Components.hpp"
 #include "core/Action.hpp"
-#include "physics/RandomArray.hpp"
 #include "ecs/ECS.hpp"
-#include "render/RenderBackend.hpp"
+#include "motor/RenderBackend.hpp"
 
 #include <iostream>
 #include <string>
@@ -16,6 +15,8 @@
 #include <deque>
 #include <algorithm>
 #include <utility>
+
+using motor::RectF;
 
 // TODO: rework Level_Loader
 

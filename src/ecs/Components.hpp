@@ -1,10 +1,10 @@
 #pragma once
 
 #include "motor/Components.hpp"
-#include "physics/Vec2.hpp"
-#include "assets/SpriteDefinition.hpp"
+#include "motor/Vec2.hpp"
+#include "motor/SpriteDefinition.hpp"
 #include "physics/InventoryManager.hpp"
-#include "render/RenderTypes.hpp"
+#include "motor/RenderTypes.hpp"
 #include "story/EventBus.hpp"
 
 #include <memory>
@@ -15,6 +15,9 @@
 #include <stdexcept>
 #include <vector>
 #include <string>
+
+using motor::Color;
+using motor::Vec2;
 
 using json = nlohmann::json;
 

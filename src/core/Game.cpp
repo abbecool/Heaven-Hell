@@ -1,5 +1,5 @@
 #include "Game.hpp"
-#include "core/SDLPlatform.hpp"
+#include <motor/Image.hpp>
 #include "scenes/Scene_Menu.hpp"
 
 #include <algorithm>
@@ -7,13 +7,16 @@
 #include <iostream>
 #include <utility>
 
+using motor::TextDrawCommand;
+
 Game::Game(const std::string& pathImages)
 {
     try
     {
         m_engine = std::make_unique<motor::Engine>(motor::EngineConfig{
             "Heaven & Hell", m_width, m_height, motor::RenderDriver::OpenGL, 60});
-        SDLPlatform::configureWindow(m_engine->window());
+        m_engine->window().setIcon("assets/images/wizard_profile_pic.png");
+        m_engine->window().setPosition(0, 30);
     }
     catch (const std::exception& e)
     {
@@ -228,7 +231,7 @@ PixelImage Game::loadImagePixels(const std::string& path) const
 {
     try
     {
-        return SDLPlatform::loadImagePixels(path);
+        return motor::loadImagePixels(path);
     }
     catch (const std::exception& e)
     {
