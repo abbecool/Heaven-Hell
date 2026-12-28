@@ -54,7 +54,7 @@ Install the compiler, CMake, Ninja, and debugger:
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-gdb
 ```
 
-Install SDL3 and the SDL3 extension libraries:
+Install SDL3 3.4.0 or newer and the SDL3 extension libraries:
 
 ```sh
 pacman -S mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-sdl3-image mingw-w64-ucrt-x86_64-sdl3-mixer mingw-w64-ucrt-x86_64-sdl3-ttf
