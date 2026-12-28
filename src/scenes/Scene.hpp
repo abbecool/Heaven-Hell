@@ -100,9 +100,9 @@ public:
                     const RectF& dst, float angle = 0.0f);
     void updateAnimations();
     void sRenderBasic();
-    void renderTextures();
+    void renderTextures(const RenderView& view);
     void renderColliderShapes();
-    void renderGrid();
+    void renderGrid(const RenderView& view);
 
     virtual void doAction(const Action& action);
     void registerAction(InputCode inputKey, const std::string& actionName);

@@ -218,11 +218,15 @@ void Scene::updateAnimations()
 
 void Scene::sRenderBasic()
 {
-    m_game->render().setWorldView(worldRenderView());
+    const RenderView view = worldRenderView();
+    if (!m_drawTextures)
+    {
+        m_game->render().setWorldView(view);
+    }
 
     if (m_drawTextures)
     {
-        renderTextures();
+        renderTextures(view);
     }
 
     if (m_drawCollision)
@@ -232,11 +236,11 @@ void Scene::sRenderBasic()
 
     if (m_drawDrawGrid)
     {
-        renderGrid();
+        renderGrid(view);
     }
 }
 
-void Scene::renderTextures()
+void Scene::renderTextures(const RenderView& view)
 {
     std::vector<EntityID> orderedEntities;
     const auto& layers = m_rendererManager.getLayers();
@@ -247,7 +251,7 @@ void Scene::renderTextures()
     }
 
     motor::renderEcsPresentation(
-        m_ECS, m_game->render(), worldRenderView(), orderedEntities,
+        m_ECS, m_game->render(), view, orderedEntities,
         [this](EntityID entity)
         {
             return m_ECS.hasComponent<CDamageFlash>(entity)
@@ -272,14 +276,13 @@ void Scene::renderColliderShapes()
     }
 }
 
-void Scene::renderGrid()
+void Scene::renderGrid(const RenderView& view)
 {
     if (m_gridSize.x <= 0.0f || m_gridSize.y <= 0.0f)
     {
         return;
     }
 
-    const RenderView view = worldRenderView();
     if (view.scale <= 0.0f)
     {
         return;
