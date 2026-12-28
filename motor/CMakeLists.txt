@@ -1,3 +1,15 @@
+cmake_minimum_required(VERSION 3.15)
+
+set(MOTOR_STANDALONE OFF)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(MOTOR_STANDALONE ON)
+    project(motor VERSION 0.1 LANGUAGES CXX)
+    include(CTest)
+endif()
+
+option(MOTOR_BUILD_TESTS "Build motor's standalone tests" ${MOTOR_STANDALONE})
+option(MOTOR_BUILD_EXAMPLE "Build the motor minimal Game example" ${MOTOR_STANDALONE})
+
 add_library(motor STATIC
     src/Collisions.cpp
     src/Physics.cpp
@@ -46,4 +58,23 @@ endif()
 
 if(MOTOR_BUILD_WINDOW AND MOTOR_BUILD_AUDIO)
     target_sources(motor PRIVATE src/Engine.cpp)
+endif()
+
+if(MOTOR_BUILD_TESTS)
+    add_executable(motor_core_tests tests/test_core.cpp)
+    target_link_libraries(motor_core_tests PRIVATE motor)
+    add_test(NAME motor_core_tests COMMAND motor_core_tests)
+endif()
+
+if(MOTOR_BUILD_EXAMPLE)
+    if(NOT MOTOR_BUILD_WINDOW OR NOT MOTOR_BUILD_AUDIO)
+        message(FATAL_ERROR "motor_minimal_game requires MOTOR_BUILD_WINDOW and MOTOR_BUILD_AUDIO")
+    endif()
+
+    add_executable(motor_minimal_game examples/minimal_game.cpp)
+    target_link_libraries(motor_minimal_game PRIVATE motor)
+    add_custom_command(TARGET motor_minimal_game POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/assets"
+            "$<TARGET_FILE_DIR:motor_minimal_game>/assets")
 endif()
