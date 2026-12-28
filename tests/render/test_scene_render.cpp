@@ -145,6 +145,37 @@ void checkProjectedPoint(const RecordedPoint& point, float x, float y)
     require(nearlyEqual(point.y, y), "world y used a different projection");
 }
 
+void requireConfiguredViewAndDebugProjection(const RecordingRenderer& renderer)
+{
+    require(nearlyEqual(renderer.activeView.cameraX, 10.0f) &&
+                nearlyEqual(renderer.activeView.cameraY, 20.0f) &&
+                nearlyEqual(renderer.activeView.scale, 3.0f) &&
+                nearlyEqual(renderer.activeView.originX, 320.0f) &&
+                nearlyEqual(renderer.activeView.originY, 180.0f),
+            "render path did not use the configured camera and scale");
+
+    bool foundCollider = false;
+    bool foundGridCell = false;
+    for (std::size_t index = 0; index < renderer.worldRects.size(); ++index)
+    {
+        const RectF& rect = renderer.worldRects[index];
+        if (nearlyEqual(rect.x, 48.0f) && nearlyEqual(rect.y, 48.0f) &&
+            nearlyEqual(rect.w, 10.0f) && nearlyEqual(rect.h, 10.0f))
+        {
+            foundCollider = true;
+            checkProjectedPoint(renderer.rectOrigins[index], 434.0f, 264.0f);
+        }
+        if (nearlyEqual(rect.x, 48.0f) && nearlyEqual(rect.y, 48.0f) &&
+            nearlyEqual(rect.w, 16.0f) && nearlyEqual(rect.h, 16.0f))
+        {
+            foundGridCell = true;
+            checkProjectedPoint(renderer.rectOrigins[index], 434.0f, 264.0f);
+        }
+    }
+    require(foundCollider, "collider outline was not rendered");
+    require(foundGridCell, "grid cell was not rendered");
+}
+
 void testOneViewForTexturedCollisionAndGridPath()
 {
     RecordingRenderer renderer;
@@ -156,12 +187,7 @@ void testOneViewForTexturedCollisionAndGridPath()
 
     require(renderer.viewSetCount == 1,
             "textured path set the world view more than once");
-    require(nearlyEqual(renderer.activeView.cameraX, 10.0f) &&
-                nearlyEqual(renderer.activeView.cameraY, 20.0f) &&
-                nearlyEqual(renderer.activeView.scale, 3.0f) &&
-                nearlyEqual(renderer.activeView.originX, 320.0f) &&
-                nearlyEqual(renderer.activeView.originY, 180.0f),
-            "textured path did not use the configured camera and scale");
+    requireConfiguredViewAndDebugProjection(renderer);
     require(!renderer.events.empty() && renderer.events.front() == "view",
             "textured path drew before setting its world view");
     require(renderer.spriteTextures == std::vector<std::string>{"visible"},
@@ -169,32 +195,7 @@ void testOneViewForTexturedCollisionAndGridPath()
     require(renderer.spriteOrigins.size() == 1,
             "textured path did not draw exactly one visible sprite");
 
-    const float projectedX = renderer.activeView.worldToScreenX(48.0f);
-    const float projectedY = renderer.activeView.worldToScreenY(48.0f);
-    checkProjectedPoint(renderer.spriteOrigins.front(), projectedX, projectedY);
-
-    bool foundCollider = false;
-    bool foundGridCell = false;
-    for (std::size_t index = 0; index < renderer.worldRects.size(); ++index)
-    {
-        const RectF& rect = renderer.worldRects[index];
-        if (nearlyEqual(rect.x, 48.0f) && nearlyEqual(rect.y, 48.0f) &&
-            nearlyEqual(rect.w, 10.0f) && nearlyEqual(rect.h, 10.0f))
-        {
-            foundCollider = true;
-            checkProjectedPoint(renderer.rectOrigins[index], projectedX,
-                                projectedY);
-        }
-        if (nearlyEqual(rect.x, 48.0f) && nearlyEqual(rect.y, 48.0f) &&
-            nearlyEqual(rect.w, 16.0f) && nearlyEqual(rect.h, 16.0f))
-        {
-            foundGridCell = true;
-            checkProjectedPoint(renderer.rectOrigins[index], projectedX,
-                                projectedY);
-        }
-    }
-    require(foundCollider, "collider outline was not rendered");
-    require(foundGridCell, "grid cell was not rendered");
+    checkProjectedPoint(renderer.spriteOrigins.front(), 434.0f, 264.0f);
 }
 
 void testOneViewForTextureDisabledCollisionAndGridPath()
@@ -213,30 +214,7 @@ void testOneViewForTextureDisabledCollisionAndGridPath()
     require(renderer.spriteOrigins.empty(),
             "texture-disabled path drew a sprite");
 
-    const float projectedX = renderer.activeView.worldToScreenX(48.0f);
-    const float projectedY = renderer.activeView.worldToScreenY(48.0f);
-    bool foundCollider = false;
-    bool foundGridCell = false;
-    for (std::size_t index = 0; index < renderer.worldRects.size(); ++index)
-    {
-        const RectF& rect = renderer.worldRects[index];
-        if (nearlyEqual(rect.x, 48.0f) && nearlyEqual(rect.y, 48.0f) &&
-            nearlyEqual(rect.w, 10.0f) && nearlyEqual(rect.h, 10.0f))
-        {
-            foundCollider = true;
-            checkProjectedPoint(renderer.rectOrigins[index], projectedX,
-                                projectedY);
-        }
-        if (nearlyEqual(rect.x, 48.0f) && nearlyEqual(rect.y, 48.0f) &&
-            nearlyEqual(rect.w, 16.0f) && nearlyEqual(rect.h, 16.0f))
-        {
-            foundGridCell = true;
-            checkProjectedPoint(renderer.rectOrigins[index], projectedX,
-                                projectedY);
-        }
-    }
-    require(foundCollider, "debug-only collider outline was not rendered");
-    require(foundGridCell, "debug-only grid cell was not rendered");
+    requireConfiguredViewAndDebugProjection(renderer);
 }
 
 constexpr std::array Tests = {
