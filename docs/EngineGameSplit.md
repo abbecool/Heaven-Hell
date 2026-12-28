@@ -1,4 +1,19 @@
-# Extracting motor from Heaven-Hell
+# Engine/Game Split: Historical Design Notes
+
+> Historical record of the extraction design and migration plan. Paths and
+> component ownership below describe earlier stages of the split and are not
+> current setup instructions. For the current renderer selection and ownership,
+> see [OpenGL Render Backend Current State](OpenGLRenderBackend.md).
+
+## Current Renderer Ownership
+
+Heaven-Hell passes `motor::RenderDriver::OpenGL` explicitly in the
+`motor::EngineConfig` constructed by `src/core/Game.cpp`. motor's
+`EngineConfig` defaults to `motor::RenderDriver::SDLRenderer` for callers that
+do not override it. `motor::Engine` constructs and owns `motor::Window` and the
+selected render backend; the OpenGL backend creates its context, while the SDL
+backend creates its SDL renderer. Heaven-Hell can select the SDL renderer by
+passing `motor::RenderDriver::SDLRenderer` in the same Game configuration.
 
 **Design agreed.** Build motor inside Heaven-Hell first, prove it works on its
 own, then move it to `abbecool/Spelmotor`. See the [migration milestones](#migration-milestones)

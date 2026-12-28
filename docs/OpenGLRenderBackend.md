@@ -5,22 +5,20 @@ as a triangle-only smoke test; that is no longer accurate.
 
 ## Summary
 
-The project now has two implementations behind the same `RenderBackend`
+The project now has two implementations behind the same `motor::RenderBackend`
 interface:
 
 - `SDLRenderBackend`: uses `SDL_Renderer`, `SDL_Texture`, and SDL_ttf surfaces.
 - `OpenGLRenderBackend`: uses an SDL-created OpenGL context, GLAD, OpenGL
   textures, a sprite batch, and glyph atlases.
 
-`Game` currently defaults to:
-
-```cpp
-RenderDriver m_renderDriver = RenderDriver::OpenGL;
-```
+Heaven-Hell explicitly selects OpenGL through `motor::EngineConfig` in
+`src/core/Game.cpp`; motor's default driver is SDL. The selection details are
+described below.
 
 The OpenGL backend can currently:
 
-- create an SDL OpenGL window/context
+- create an OpenGL context for the SDL window supplied by `motor::Engine`
 - load OpenGL functions through GLAD
 - load textures from image files
 - load fonts with SDL_ttf
@@ -41,15 +39,14 @@ world entities, debug geometry, world dialog, and enemy damage hearts.
 
 ## Build Setup
 
-GLAD lives in:
+GLAD is vendored in the motor submodule at:
 
 ```text
-src/external/glad/include/glad/glad.h
-src/external/glad/src/glad.c
+motor/third_party/glad/include/glad/glad.h
+motor/third_party/glad/src/glad.c
 ```
 
-`CMakeLists.txt` builds GLAD as a static library and links it into
-`heavenhell`.
+motor's `CMakeLists.txt` builds GLAD with the motor library.
 
 The project also links:
 
@@ -60,48 +57,36 @@ SDL3_mixer
 SDL3_ttf
 ```
 
-## SDLPlatform's Role
+## Renderer Selection and Construction
 
-`SDLPlatform` owns SDL initialization, the window, input polling, audio, and
-CPU-side image pixel loading.
-
-When the selected render driver is OpenGL, `SDLPlatform` creates the SDL window
-with `SDL_WINDOW_OPENGL` and requests an OpenGL 3.3 core profile:
+Heaven-Hell selects OpenGL in `src/core/Game.cpp` when it constructs
+`motor::Engine`:
 
 ```cpp
-SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+m_engine = std::make_unique<motor::Engine>(motor::EngineConfig{
+    "Heaven & Hell", m_width, m_height, motor::RenderDriver::OpenGL, 60});
 ```
 
-The OpenGL context itself is created later by `OpenGLRenderBackend`.
+This setting is distinct from motor's library default:
+`motor::EngineConfig::driver` defaults to `motor::RenderDriver::SDLRenderer`
+when a caller omits it. To select SDL in Heaven-Hell, pass
+`motor::RenderDriver::SDLRenderer` in this `Game.cpp` configuration.
 
-## Game Factory
-
-`Game.cpp` chooses the backend with a small factory:
-
-```cpp
-std::unique_ptr<RenderBackend> createRenderBackend(RenderDriver driver, SDLPlatform& platform)
-{
-    switch (driver) {
-    case RenderDriver::SDLRenderer:
-        return std::make_unique<SDLRenderBackend>(platform.window());
-    case RenderDriver::OpenGL:
-        return std::make_unique<OpenGLRenderBackend>(platform.window());
-    }
-    throw std::runtime_error("Unknown render driver.");
-}
-```
-
-This keeps scenes and gameplay code talking to `RenderBackend&`, not to SDL or
-OpenGL directly. The selected driver is still hard-coded in `Game.hpp`; there
-is not yet a runtime config or command-line switch.
+`motor::Engine` owns the window and selected backend. During construction it
+creates `motor::Window` using the configured title, size, and graphics mode,
+then creates either `SDLRenderBackend` or `OpenGLRenderBackend` for that
+window. The OpenGL backend creates the OpenGL context and initializes GLAD;
+the SDL backend creates its `SDL_Renderer`. Heaven-Hell uses the engine's
+`renderer()` and `window()` accessors, while motor owns construction and native
+backend setup. There is no separate Game-side renderer factory or
+`SDLPlatform` adapter in this integration.
 
 ## What OpenGLRenderBackend Owns
 
-`OpenGLRenderBackend` owns:
+`motor::Engine` owns `motor::Window` and the selected backend. The window owns
+the SDL window and outlives the backend. `OpenGLRenderBackend` borrows the SDL
+window and owns:
 
-- the SDL window pointer it renders into
 - the SDL OpenGL context
 - current window width and height
 - an `OpenGLSpriteBatch`
@@ -131,14 +116,13 @@ The debug triangle path has been removed. Rendering now flows through
 
 ## Frame Flow
 
-`Game::run()` calls:
+`Game::run()` delegates frame setup and presentation to the engine:
 
 ```cpp
-m_renderBackend->beginFrame({0, 0, 0, 255});
+m_engine->beginFrame();
 update();
 sUserInput();
-FrametimeHandler();
-m_renderBackend->endFrame();
+m_engine->endFrame();
 ```
 
 In OpenGL mode, `beginFrame`:
@@ -148,7 +132,9 @@ In OpenGL mode, `beginFrame`:
 - updates the screen projection
 - starts a new sprite batch
 
-`endFrame` flushes the batch and swaps the SDL OpenGL window buffers.
+`motor::Engine::endFrame` applies the configured frame cap and calls the
+backend's `endFrame`, which flushes the batch and swaps the SDL OpenGL window
+buffers.
 
 ## Sprite Batch
 
@@ -235,7 +221,8 @@ space. World rectangle outlines scale their thickness by the active
 
 ## Current Limitations
 
-- Render driver selection is hard-coded in `Game.hpp`.
+- Heaven-Hell's driver choice is explicitly set in `src/core/Game.cpp`; there
+  is no runtime or command-line renderer switch.
 - Shaders are embedded C++ strings rather than external assets.
 - Text only supports printable ASCII in the OpenGL glyph atlas.
 - There are no automated renderer smoke tests.
@@ -244,10 +231,9 @@ space. World rectangle outlines scale their thickness by the active
 
 ## Recommended Next Step
 
-The next backend milestone should be configurable render-driver selection,
-while keeping OpenGL as the default. A command-line option, runtime config, or
-small debug setting would make it easier to compare the OpenGL backend against
-the SDL reference path.
+If runtime selection becomes useful, a command-line option or runtime config
+could expose the existing SDL and OpenGL choices. The current Heaven-Hell
+configuration selects OpenGL explicitly; motor's library default remains SDL.
 
 See [WorldSpaceRendering.md](WorldSpaceRendering.md) and
 [BackendSetupRoadmap.md](BackendSetupRoadmap.md).

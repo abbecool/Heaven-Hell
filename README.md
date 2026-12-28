@@ -1,9 +1,9 @@
 # Heaven-Hell
 
-Heaven-Hell is currently a top-down RPG built in C++20 with SDL3 as the
-platform layer. The renderer is abstracted behind `RenderBackend`; the project
-has both an SDL renderer and an OpenGL renderer, and the game currently defaults
-to OpenGL in `Game.hpp`.
+Heaven-Hell is currently a top-down RPG built in C++20. motor provides the SDL3
+window and platform services plus SDL and OpenGL render backends behind
+`motor::RenderBackend`. The game explicitly selects OpenGL in
+`src/core/Game.cpp` when it constructs `motor::Engine`.
 
 ![Gameplay](docs/gameplay.png)
 
@@ -340,8 +340,14 @@ ctest --preset linux-core-sanitize
 
 ## Current Backend Notes
 
-- SDL3 is still the platform API.
-- OpenGL is the current default render driver.
+- Heaven-Hell selects its renderer in the `motor::EngineConfig` passed from
+  `src/core/Game.cpp`: it currently sets `motor::RenderDriver::OpenGL`.
+- motor's `EngineConfig` default is `motor::RenderDriver::SDLRenderer`. To use
+  the SDL renderer in Heaven-Hell, change that Game configuration to
+  `motor::RenderDriver::SDLRenderer`.
+- `motor::Engine` constructs and owns the SDL window and the selected render
+  backend. `motor::Window` owns the native SDL window; the OpenGL backend creates
+  and owns its graphics context.
 - The SDL backend is useful as a compatibility/reference renderer.
 - The OpenGL backend supports batched textured sprites, filled/drawn
   rectangles, and text through glyph atlases.
