@@ -1,7 +1,7 @@
 # Extracting motor from Heaven-Hell
 
 **Design agreed.** Build motor inside Heaven-Hell first, prove it works on its
-own, then move it to `abbecool/motor`. See the [migration milestones](#migration-milestones)
+own, then move it to `abbecool/Spelmotor`. See the [migration milestones](#migration-milestones)
 and [component ownership](#ecs).
 
 ## Agreed scope — round 1
@@ -33,7 +33,7 @@ audio, assets and save compatibility. Fix regressions before proceeding.
   its own tests and one small example without a Heaven-Hell checkout.
 - Follow the [roadmap](BackendSetupRoadmap.md#enginegame-separation): separate
   the code inside Heaven-Hell first, then extract motor into a public,
-  independent `abbecool/motor` repository.
+  independent `abbecool/Spelmotor` repository.
 - Each game consumes motor as a Git submodule and pins its own tested commit.
   This replaces the original FetchContent proposal. Publish motor changes
   before updating a game's submodule pointer so fresh clones can fetch them.
@@ -69,7 +69,7 @@ audio, assets and save compatibility. Fix regressions before proceeding.
 - Move existing implementations and refactor only as needed for separation.
   motor supplies generic scene management; Heaven-Hell owns concrete scenes,
   transitions, gameplay, content, editor and release packaging.
-- Start `abbecool/motor` with clean history referencing the source Heaven-Hell
+- Start `abbecool/Spelmotor` with clean history referencing the source Heaven-Hell
   commit. Preserve Heaven-Hell history. Add no project license to motor;
   retain third-party notices and licenses.
 - motor's generic scene manager is optional. Heaven-Hell uses it, but other

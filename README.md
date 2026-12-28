@@ -24,6 +24,39 @@ to OpenGL in `Game.hpp`.
 
 ## Developer Setup
 
+### Checkout and Update motor
+
+For a new checkout, initialize motor with the rest of the repository:
+
+```sh
+git clone --recurse-submodules https://github.com/abbecool/Heaven-Hell.git
+```
+
+For an existing clone, initialize or refresh the pinned motor checkout with:
+
+```sh
+git submodule update --init --recursive
+```
+
+The game build compiles the pinned motor sources as part of the existing CMake
+workflow. No separate motor build or installation is needed.
+
+To update Heaven-Hell to a published motor revision, fetch and check out that
+revision inside the submodule, then record its pointer in the Game repository:
+
+```sh
+git -C motor fetch origin
+git -C motor checkout SHA
+git add motor
+git commit -m "Update motor pin"
+```
+
+Replace `SHA` with the full published motor commit ID.
+
+When developing motor alongside Heaven-Hell, make and publish the engine
+change from `motor/` first. Then update and commit the submodule pointer from
+the Heaven-Hell root. Each repository has its own commit history and remote.
+
 ### Windows Setup with MSYS2
 
 Install MSYS2 from:
