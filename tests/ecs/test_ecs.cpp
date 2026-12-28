@@ -543,6 +543,37 @@ void testRenderLayerJsonParsing()
     require(threw, "unknown render layer name should throw");
 }
 
+void testObserveSolidWithoutResolution()
+{
+    ECS world;
+    const auto actor = world.addEntity();
+    const auto wall = world.addEntity();
+    world.addComponent<CTransform>(actor, Vec2{0, 0});
+    world.addComponent<CTransform>(wall, Vec2{6, 0});
+    world.addComponent<CPhysicsBody>(actor);
+    world.addComponent<CVelocity>(actor, Vec2{3, 2});
+    const Vec2 size{10, 10};
+    world.addComponent<CCollider>(actor, size, PLAYER_LAYER, OBSTACLE_LAYER);
+    world.addComponent<CCollider>(wall, size, OBSTACLE_LAYER, EMPTY_MASK);
+
+    motor::Collisions collisions(world);
+    collisions.setWorldBounds({0, 0}, {128, 128});
+    int solids = 0;
+    collisions.step([&](const motor::Contact& contact)
+    {
+        if (!contact.trigger && !contact.overlap.isNull())
+        {
+            ++solids;
+        }
+    });
+    require(solids == 1, "expected one overlapping solid contact");
+    require(world.getComponent<CTransform>(actor).pos == Vec2{0, 0} &&
+                world.getComponent<CTransform>(wall).pos == Vec2{6, 0},
+            "observing a solid moved a body");
+    require(world.getComponent<CVelocity>(actor).vel == Vec2{3, 2},
+            "observing a solid changed velocity");
+}
+
 void testTriggerChangesLaterSolidResolution()
 {
     ECS world;
@@ -570,11 +601,15 @@ void testTriggerChangesLaterSolidResolution()
         else
         {
             order += 'S';
+            motor::resolveBodyCollision(world, contact.first, contact.second,
+                                        contact.overlap);
             require(world.getComponent<CTransform>(actor).pos.x == -4,
                     "solid did not resolve using the newly added body");
         }
     });
     require(order == "TS", "expected one trigger then one solid");
+    require(world.getComponent<CTransform>(actor).pos == Vec2{-4, 0},
+            "solid response changed after dispatch");
 }
 
 void testQuadtreeStoresColliderProxyIndices()
@@ -862,6 +897,8 @@ constexpr std::array Tests = {
         testStaticMarkerParticipatesInColliderTransformView},
     TestSupport::TestCase{"render_layer_json_parsing",
                           testRenderLayerJsonParsing},
+    TestSupport::TestCase{"observe_solid_without_resolution",
+                          testObserveSolidWithoutResolution},
     TestSupport::TestCase{"trigger_changes_later_solid_resolution",
                           testTriggerChangesLaterSolidResolution},
     TestSupport::TestCase{"quadtree_stores_collider_proxy_indices",

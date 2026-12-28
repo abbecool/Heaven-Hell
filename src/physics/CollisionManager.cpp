@@ -168,6 +168,11 @@ void CollisionManager::doCollisions()
     m_entitiesInWater.clear();
     m_collisions.step([this](const motor::Contact& contact)
     {
+        if (!contact.trigger)
+        {
+            motor::resolveBodyCollision(*m_ECS, contact.first, contact.second,
+                                        contact.overlap);
+        }
         dispatch(contact.trigger ? m_triggerHandlers : m_solidHandlers,
                  contact.first, contact.firstLayer, contact.second,
                  contact.secondLayer, contact.overlap);
