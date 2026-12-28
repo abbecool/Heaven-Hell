@@ -9,6 +9,11 @@
 #include <memory>
 #include <string>
 
+namespace motor
+{
+class RenderBackend;
+}
+
 using motor::PixelImage;
 using motor::RectF;
 

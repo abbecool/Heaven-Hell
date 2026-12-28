@@ -5,6 +5,9 @@
 #include "physics/Renderer.hpp"
 #include "core/Game.hpp"
 #include "physics/Camera.hpp"
+#include "motor/RenderTypes.hpp"
+#include "motor/SpriteDefinition.hpp"
+#include "motor/Vec2.hpp"
 #include "motor/Physics.hpp"
 #include "motor/InputCode.hpp"
 

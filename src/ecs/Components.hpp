@@ -1,6 +1,8 @@
 #pragma once
 
 #include "motor/Components.hpp"
+#include "motor/EntityID.hpp"
+#include "motor/Hierarchy.hpp"
 #include "motor/Vec2.hpp"
 #include "motor/SpriteDefinition.hpp"
 #include "physics/InventoryManager.hpp"
@@ -17,6 +19,7 @@
 #include <bitset>
 #include <algorithm>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 #include <string>
 
