@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cmath>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -234,6 +235,17 @@ int main(int argc, char* argv[])
 motor::RenderBackend& Game::render()
 {
     throw std::logic_error("test Scene unexpectedly requested Game renderer");
+}
+
+// MinGW also resolves Scene::getSprite even when the test never calls it.
+Assets& Game::assets()
+{
+    throw std::logic_error("test Scene unexpectedly requested Game assets");
+}
+
+const SpriteDefinition& Assets::getSprite(const std::string&) const
+{
+    throw std::logic_error("test Scene unexpectedly requested a sprite");
 }
 
 int Game::getScale() { return 1; }
